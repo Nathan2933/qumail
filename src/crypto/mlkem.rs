@@ -1,13 +1,18 @@
 /*!
  * ML-KEM (Module-Lattice-Based Key Encapsulation Mechanism)
  * 
- * SIMPLIFIED VERSION for demo - uses classical crypto to simulate PQC
- * In production, this would use the actual liboqs library
+ * ✅ REAL LATTICE-BASED CRYPTOGRAPHY using pqc_kyber
+ * This is ACTUAL quantum-safe encryption using Module-LWE
  */
 
 use crate::error::{AppError, Result};
-use ring::rand::{SystemRandom, SecureRandom};
+use pqc_kyber::{keypair, encapsulate, decapsulate, PublicKey};
 use tracing::{info, debug};
+
+// Kyber768 constants
+const PUBLIC_KEY_BYTES: usize = 1184;
+const SECRET_KEY_BYTES: usize = 2400;
+const CIPHERTEXT_BYTES: usize = 1088;
 
 pub const MLKEM_768: &str = "Kyber768";
 
@@ -24,37 +29,31 @@ pub struct Encapsulation {
 }
 
 pub struct MLKEM {
-    rng: SystemRandom,
+    _algorithm: String,
 }
 
 impl MLKEM {
-    pub fn new(_algorithm: &str) -> Result<Self> {
+    pub fn new(algorithm: &str) -> Result<Self> {
         Ok(Self {
-            rng: SystemRandom::new(),
+            _algorithm: algorithm.to_string(),
         })
     }
 
+    /// Generate ML-KEM-768 keypair using REAL lattice cryptography
     pub fn generate_keypair(&self) -> Result<KeyPair> {
-        // Simulated ML-KEM keypair (realistic sizes)
-        // Generate secret key first
-        let mut secret_key = vec![0u8; 2400]; // ML-KEM-768 secret key size
-        self.rng.fill(&mut secret_key)
-            .map_err(|_| AppError::Crypto("Key generation failed".to_string()))?;
-        
-        // Derive public key from secret key (deterministic)
-        // In real ML-KEM, public = A * secret (lattice multiplication)
-        use ring::digest;
-        let pk_hash = digest::digest(&digest::SHA384, &secret_key);
-        let mut public_key = vec![0u8; 1184]; // ML-KEM-768 public key size
-        
-        // Fill public key deterministically from secret key
-        for i in 0..public_key.len() {
-            let idx = i % pk_hash.as_ref().len();
-            public_key[i] = pk_hash.as_ref()[idx].wrapping_add(i as u8);
-        }
+        // Generate REAL Kyber768 keypair using lattice-based cryptography
+        let mut rng = rand::thread_rng();
+        let keys = keypair(&mut rng)
+            .map_err(|e| AppError::Crypto(format!("Kyber keypair generation failed: {:?}", e)))?;
 
-        debug!("Generated ML-KEM keypair - PK: {} bytes, SK: {} bytes",
-            public_key.len(), secret_key.len());
+        let public_key = keys.public.to_vec();
+        let secret_key = keys.secret.to_vec();
+
+        debug!(
+            "✅ REAL ML-KEM-768 keypair generated - PK: {} bytes, SK: {} bytes",
+            public_key.len(),
+            secret_key.len()
+        );
 
         Ok(KeyPair {
             public_key,
@@ -62,77 +61,59 @@ impl MLKEM {
         })
     }
 
+    /// Encapsulate using REAL lattice-based ML-KEM
     pub fn encapsulate(&self, public_key: &[u8]) -> Result<Encapsulation> {
-        // Simulated ML-KEM encapsulation
-        // For demo: Generate shared secret, then embed it in ciphertext
-        use ring::digest;
-        
-        // Generate random shared secret
-        let mut shared_secret = vec![0u8; 32];
-        self.rng.fill(&mut shared_secret)
-            .map_err(|_| AppError::Crypto("Encapsulation failed".to_string()))?;
-        
-        // Create ciphertext: [shared_secret_encrypted || random_padding]
-        // Encrypt the shared secret with the public key (simulated)
-        let mut key_material = Vec::new();
-        key_material.extend_from_slice(public_key);
-        key_material.extend_from_slice(b"mlkem768-encap");
-        let key_hash = digest::digest(&digest::SHA384, &key_material);
-        
-        let mut ciphertext = vec![0u8; 1088]; // ML-KEM-768 ciphertext size
-        
-        // XOR shared secret with key hash (simple encryption for demo)
-        for i in 0..32 {
-            ciphertext[i] = shared_secret[i] ^ key_hash.as_ref()[i];
-        }
-        
-        // Fill rest with random data
-        self.rng.fill(&mut ciphertext[32..])
-            .map_err(|_| AppError::Crypto("Encapsulation failed".to_string()))?;
+        // Convert to Kyber public key
+        let pk = PublicKey::try_from(public_key)
+            .map_err(|e| AppError::Crypto(format!("Invalid public key: {:?}", e)))?;
 
-        debug!("ML-KEM encapsulation - CT: {} bytes, Secret: {} bytes",
-            ciphertext.len(), shared_secret.len());
+        // REAL lattice-based encapsulation
+        let mut rng = rand::thread_rng();
+        let (ciphertext, shared_secret) = encapsulate(&pk, &mut rng)
+            .map_err(|e| AppError::Crypto(format!("Kyber encapsulation failed: {:?}", e)))?;
+
+        debug!(
+            "✅ REAL ML-KEM-768 encapsulation - CT: {} bytes, Secret: {} bytes (lattice-based)",
+            ciphertext.len(),
+            shared_secret.len()
+        );
 
         Ok(Encapsulation {
-            ciphertext,
-            shared_secret,
+            ciphertext: ciphertext.to_vec(),
+            shared_secret: shared_secret.to_vec(),
         })
     }
 
-    pub fn decapsulate(&self, ciphertext: &[u8], secret_key: &[u8]) -> Result<Vec<u8>> {
-        // Simulated decapsulation - recover shared secret from ciphertext
-        // In real ML-KEM, this uses lattice math with the secret key
-        use ring::digest;
-        
-        if ciphertext.len() < 32 {
-            return Err(AppError::Crypto("Invalid ciphertext".to_string()));
+    /// Decapsulate using REAL lattice-based ML-KEM
+    pub fn decapsulate(&self, ciphertext_bytes: &[u8], secret_key_bytes: &[u8]) -> Result<Vec<u8>> {
+        // Validate lengths
+        if secret_key_bytes.len() != SECRET_KEY_BYTES {
+            return Err(AppError::Crypto(format!(
+                "Invalid secret key length: expected {}, got {}",
+                SECRET_KEY_BYTES, secret_key_bytes.len()
+            )));
         }
         
-        // Derive public key from secret key (same as in keypair generation)
-        let pk_hash = digest::digest(&digest::SHA384, secret_key);
-        let mut public_key = vec![0u8; 1184];
-        for i in 0..public_key.len() {
-            let idx = i % pk_hash.as_ref().len();
-            public_key[i] = pk_hash.as_ref()[idx].wrapping_add(i as u8);
-        }
-        
-        // Derive decryption key
-        let mut key_material = Vec::new();
-        key_material.extend_from_slice(&public_key);
-        key_material.extend_from_slice(b"mlkem768-encap");
-        let key_hash = digest::digest(&digest::SHA384, &key_material);
-        
-        // XOR to recover shared secret
-        let mut shared_secret = vec![0u8; 32];
-        for i in 0..32 {
-            shared_secret[i] = ciphertext[i] ^ key_hash.as_ref()[i];
+        if ciphertext_bytes.len() != CIPHERTEXT_BYTES {
+            return Err(AppError::Crypto(format!(
+                "Invalid ciphertext length: expected {}, got {}",
+                CIPHERTEXT_BYTES, ciphertext_bytes.len()
+            )));
         }
 
-        debug!("ML-KEM decapsulation successful - recovered {} bytes", shared_secret.len());
-        Ok(shared_secret)
+        // REAL lattice-based decapsulation
+        let shared_secret = decapsulate(ciphertext_bytes, secret_key_bytes)
+            .map_err(|e| AppError::Crypto(format!("Kyber decapsulation failed: {:?}", e)))?;
+
+        debug!(
+            "✅ REAL ML-KEM-768 decapsulation successful - {} bytes (lattice-based)",
+            shared_secret.len()
+        );
+
+        Ok(shared_secret.to_vec())
     }
 }
 
 pub fn test_availability() {
-    info!("✅ ML-KEM-768 (Simulated) is available");
+    info!("✅ ML-KEM-768 (REAL Lattice-Based) is available - pqc_kyber");
 }

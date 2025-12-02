@@ -12,8 +12,12 @@ actix-cors = "0.7"
 actix-ws = "0.2"
 tokio = { version = "1.35", features = ["full"] }
 
-# Post-Quantum Cryptography (optional - requires libclang)
-# oqs = "0.10"  # Open Quantum Safe Rust bindings - commented out for now
+# Post-Quantum Cryptography
+pqc_kyber = "0.7"  # Pure Rust ML-KEM (Kyber768) - REAL lattice-based PQC!
+pqc_dilithium = "0.2"  # Pure Rust ML-DSA (Dilithium3) - REAL signatures!
+
+# Alternative (requires liboqs C library + libclang):
+# oqs = "0.10"  # Open Quantum Safe bindings
 
 # Classical Cryptography
 ring = "0.17"  # For hybrid mode (ECDH, AES-GCM)
@@ -48,6 +52,7 @@ config = "0.13"
 # Password Hashing
 argon2 = "0.5"
 rand_core = { version = "0.6", features = ["getrandom"] }
+rand = "0.8"  # For PQC key generation
 
 # JWT for authentication
 jsonwebtoken = "9.2"
