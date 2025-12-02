@@ -57,9 +57,9 @@ async fn send_message(
     
     let recipient_id: String = recipient_row.get(0);
     let recipient_username: String = recipient_row.get(1);
-    
+     
     // Get current crypto mode from system config
-    let mode_row = sqlx::query("SELECT current_mode FROM system_config LIMIT 1")
+    let mode_row = sqlx::query("SELECT config_value FROM system_config WHERE config_key = 'crypto_mode' LIMIT 1")
         .fetch_optional(pool.get_ref())
         .await?;
     
