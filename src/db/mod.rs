@@ -94,6 +94,44 @@ async fn initialize_database(pool: &SqlitePool) -> Result<()> {
     .execute(pool)
     .await; // Ignore error if column already exists
 
+    // Create system_config table for admin settings
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS system_config (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            config_key TEXT UNIQUE NOT NULL,
+            config_value TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            updated_by TEXT
+        )
+        "#
+    )
+    .execute(pool)
+    .await?;
+
+    // Create crypto_mode_audit table for tracking changes
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS crypto_mode_audit (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            previous_mode TEXT NOT NULL,
+            new_mode TEXT NOT NULL,
+            changed_by TEXT NOT NULL,
+            changed_at TEXT NOT NULL,
+            reason TEXT
+        )
+        "#
+    )
+    .execute(pool)
+    .await?;
+
+    // Insert default crypto mode if not exists
+    let _ = sqlx::query(
+        "INSERT OR IGNORE INTO system_config (config_key, config_value, updated_at) VALUES ('crypto_mode', 'Hybrid', datetime('now'))"
+    )
+    .execute(pool)
+    .await;
+
     Ok(())
 }
 
