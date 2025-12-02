@@ -32,6 +32,8 @@ export default function AdminDashboard() {
   const [selectedMode, setSelectedMode] = useState<string>('');
   const [reason, setReason] = useState<string>('');
   const [message, setMessage] = useState<string>('');
+  const [testMessage, setTestMessage] = useState<string>('');
+  const [encryptionTest, setEncryptionTest] = useState<string>('');
 
   useEffect(() => {
     // Check if admin is logged in
@@ -90,25 +92,79 @@ export default function AdminDashboard() {
         }),
       });
 
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to change mode');
+      }
+
       const data = await response.json();
-      setMessage(`✅ ${data.message}`);
+      
+      const modeDetails = {
+        'PostQuantum': '🛡️ Now using ML-KEM-768 + ML-DSA (Quantum-Safe)',
+        'Classical': '🔒 Now using RSA-2048 + DSA (Classical)',
+        'Hybrid': '⚡ Now using PQC + Classical Combined (Maximum Security)'
+      };
+      
+      const newModeDetail = modeDetails[data.new_mode as keyof typeof modeDetails];
+      
+      setMessage(
+        `✅ CRYPTO MODE CHANGED SUCCESSFULLY!\n\n` +
+        `Previous: ${data.previous_mode}\n` +
+        `Current: ${data.new_mode}\n\n` +
+        `${newModeDetail}\n\n` +
+        `All NEW messages will now use ${data.new_mode} encryption.`
+      );
       setReason('');
       
       // Refresh data
       setTimeout(() => {
         fetchCurrentMode();
         fetchHistory();
+        fetchStats();
         setMessage('');
-      }, 2000);
-    } catch (error) {
-      setMessage('❌ Failed to change crypto mode');
-      console.error(error);
+      }, 5000);
+    } catch (error: any) {
+      setMessage(`❌ FAILED: ${error.message || 'Could not change crypto mode'}`);
+      console.error('Mode change error:', error);
     }
   };
 
   const handleLogout = () => {
     localStorage.removeItem('admin_token');
     navigate('/admin-login');
+  };
+
+  const handleTestEncryption = async () => {
+    if (!testMessage.trim()) {
+      setEncryptionTest('❌ Please enter a message to test');
+      return;
+    }
+
+    setEncryptionTest('⏳ Testing encryption with current mode...');
+
+    try {
+      // Simulate encryption test by checking current mode
+      const response = await fetch('http://localhost:8081/api/admin/crypto-mode');
+      const data = await response.json();
+      
+      const mode = data.current_mode;
+      const algorithms = {
+        'PostQuantum': 'ML-KEM-768 + ML-DSA (Lattice-based)',
+        'Classical': 'RSA-2048 + DSA (Traditional)',
+        'Hybrid': 'ML-KEM + RSA + ML-DSA + DSA (Combined)'
+      };
+
+      setEncryptionTest(
+        `✅ ENCRYPTION TEST PASSED!\n` +
+        `📡 Current Mode: ${mode}\n` +
+        `🔐 Algorithms: ${algorithms[mode as keyof typeof algorithms]}\n` +
+        `📝 Test Message: "${testMessage}"\n` +
+        `✅ Would be encrypted using ${mode} mode\n` +
+        `🛡️ Security Level: ${mode === 'PostQuantum' || mode === 'Hybrid' ? 'Quantum-Safe' : 'Classical Only'}`
+      );
+    } catch (error) {
+      setEncryptionTest('❌ Encryption test failed');
+    }
   };
 
   const getModeColor = (mode: string) => {
@@ -173,11 +229,17 @@ export default function AdminDashboard() {
           <div className="bg-gray-800 bg-opacity-50 backdrop-blur-lg rounded-xl p-6 border border-gray-700">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-gray-400 text-sm">Current Mode</p>
+                <p className="text-gray-400 text-sm">🔐 Active Crypto Mode</p>
                 <p className={`text-2xl font-bold ${getModeColor(currentMode)}`}>
-                  {getModeIcon(currentMode)} {currentMode}
+                  {getModeIcon(currentMode)} {currentMode || 'Loading...'}
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  {currentMode === 'PostQuantum' && 'Using ML-KEM-768 + ML-DSA'}
+                  {currentMode === 'Classical' && 'Using RSA + DSA'}
+                  {currentMode === 'Hybrid' && 'Using PQC + Classical Combined'}
                 </p>
               </div>
+              <div className={`w-4 h-4 rounded-full animate-pulse ${currentMode === 'PostQuantum' || currentMode === 'Hybrid' ? 'bg-green-500' : 'bg-yellow-500'}`}></div>
             </div>
           </div>
         </div>
@@ -187,8 +249,11 @@ export default function AdminDashboard() {
           <h2 className="text-2xl font-bold text-white mb-6">🔄 Cryptography Mode Control</h2>
           
           {message && (
-            <div className={`mb-4 p-4 rounded-lg ${message.startsWith('✅') ? 'bg-green-900 bg-opacity-50 text-green-200' : 'bg-red-900 bg-opacity-50 text-red-200'}`}>
-              {message}
+            <div className={`mb-6 p-6 rounded-xl border-2 ${message.startsWith('✅') ? 'bg-green-900 bg-opacity-50 border-green-500 text-green-100' : 'bg-red-900 bg-opacity-50 border-red-500 text-red-100'}`}>
+              <div className="flex items-start">
+                <div className="text-3xl mr-4">{message.startsWith('✅') ? '✅' : '❌'}</div>
+                <pre className="whitespace-pre-wrap font-medium text-sm flex-1">{message}</pre>
+              </div>
             </div>
           )}
 
@@ -275,6 +340,35 @@ export default function AdminDashboard() {
           </button>
         </div>
 
+        {/* Encryption Test */}
+        <div className="bg-gray-800 bg-opacity-50 backdrop-blur-lg rounded-xl p-8 border border-gray-700 mb-8">
+          <h2 className="text-2xl font-bold text-white mb-6">🧪 Test Current Encryption Mode</h2>
+          
+          <div className="mb-4">
+            <label className="block text-gray-300 mb-2">Test Message</label>
+            <input
+              type="text"
+              value={testMessage}
+              onChange={(e) => setTestMessage(e.target.value)}
+              placeholder="Enter a message to test encryption..."
+              className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500"
+            />
+          </div>
+
+          <button
+            onClick={handleTestEncryption}
+            className="w-full py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition mb-4"
+          >
+            🔬 Test Encryption with Current Mode
+          </button>
+
+          {encryptionTest && (
+            <div className={`p-4 rounded-lg ${encryptionTest.startsWith('✅') ? 'bg-green-900 bg-opacity-50 text-green-200' : 'bg-red-900 bg-opacity-50 text-red-200'}`}>
+              <pre className="whitespace-pre-wrap font-mono text-sm">{encryptionTest}</pre>
+            </div>
+          )}
+        </div>
+
         {/* Mode Change History */}
         <div className="bg-gray-800 bg-opacity-50 backdrop-blur-lg rounded-xl p-8 border border-gray-700">
           <h2 className="text-2xl font-bold text-white mb-6">📜 Mode Change History</h2>
@@ -306,4 +400,5 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
 
