@@ -44,9 +44,10 @@ async fn main() -> std::io::Result<()> {
     
     // Start HTTP server
     HttpServer::new(move || {
-        // Configure CORS
+        // Configure CORS - Allow all localhost ports for development
         let cors = actix_cors::Cors::default()
             .allowed_origin("http://localhost:5173")
+            .allowed_origin("http://localhost:5174")
             .allowed_origin("http://localhost:3000")
             .allowed_methods(vec!["GET", "POST", "PUT", "DELETE", "OPTIONS"])
             .allowed_headers(vec![
@@ -54,6 +55,7 @@ async fn main() -> std::io::Result<()> {
                 actix_web::http::header::ACCEPT,
                 actix_web::http::header::CONTENT_TYPE,
             ])
+            .supports_credentials()
             .max_age(3600);
 
         App::new()
