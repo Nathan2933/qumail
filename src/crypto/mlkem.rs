@@ -45,7 +45,7 @@ impl MLKEM {
         let mut rng = rand::thread_rng();
         let keys = keypair(&mut rng)
             .map_err(|e| AppError::Crypto(format!("Kyber keypair generation failed: {:?}", e)))?;
-
+        
         let public_key = keys.public.to_vec();
         let secret_key = keys.secret.to_vec();
 
@@ -66,7 +66,7 @@ impl MLKEM {
         // Convert to Kyber public key
         let pk = PublicKey::try_from(public_key)
             .map_err(|e| AppError::Crypto(format!("Invalid public key: {:?}", e)))?;
-
+        
         // REAL lattice-based encapsulation
         let mut rng = rand::thread_rng();
         let (ciphertext, shared_secret) = encapsulate(&pk, &mut rng)
@@ -100,7 +100,7 @@ impl MLKEM {
                 CIPHERTEXT_BYTES, ciphertext_bytes.len()
             )));
         }
-
+        
         // REAL lattice-based decapsulation
         let shared_secret = decapsulate(ciphertext_bytes, secret_key_bytes)
             .map_err(|e| AppError::Crypto(format!("Kyber decapsulation failed: {:?}", e)))?;

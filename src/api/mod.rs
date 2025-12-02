@@ -4,6 +4,7 @@ pub mod security;
 pub mod health;
 pub mod users;
 pub mod admin;
+pub mod admin_auth;
 
 use actix_web::web;
 
@@ -17,6 +18,7 @@ pub fn configure_routes(cfg: &mut web::ServiceConfig) {
                 .configure(security::configure)
                 .configure(users::configure)
                 .configure(admin::configure)
+                .configure(admin_auth::configure)
         );
 }
 

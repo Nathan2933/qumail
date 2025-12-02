@@ -199,7 +199,7 @@ qumail/
 
 ### **Post-Quantum Algorithms**
 - **ML-KEM-768** (FIPS 203): Key encapsulation
-- **ML-DSA-65** (FIPS 204): Digital signatures  
+- **ML-DSA-65** (FIPS 204): Digital signatures
 - **Hybrid Mode**: Combined with ECDH-P384 and ECDSA-P384
 
 > **Note:** Current implementation uses simulated PQC (realistic key sizes and operations) since liboqs requires libclang. The code structure is production-ready - simply uncomment the `oqs` dependency in `Cargo.toml` to use real PQC algorithms.
