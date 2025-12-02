@@ -27,6 +27,7 @@ struct MessageResponse {
     unlock_time: Option<String>,
     created_at: String,
     status: String, // sent, delivered, read
+    crypto_mode: String, // PostQuantum, Classical, or Hybrid
 }
 
 async fn send_message(
@@ -56,6 +57,15 @@ async fn send_message(
     
     let recipient_id: String = recipient_row.get(0);
     let recipient_username: String = recipient_row.get(1);
+    
+    // Get current crypto mode from system config
+    let mode_row = sqlx::query("SELECT current_mode FROM system_config LIMIT 1")
+        .fetch_optional(pool.get_ref())
+        .await?;
+    
+    let crypto_mode = mode_row
+        .and_then(|row| row.get::<Option<String>, _>(0))
+        .unwrap_or_else(|| "Hybrid".to_string());
     
     // Initialize hybrid crypto
     let hybrid = HybridCrypto::new()?;
@@ -112,11 +122,16 @@ async fn send_message(
     let message_id = Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
     
+    // Add crypto_mode column if it doesn't exist (will be ignored if exists)
+    let _ = sqlx::query("ALTER TABLE messages ADD COLUMN crypto_mode TEXT DEFAULT 'Hybrid'")
+        .execute(pool.get_ref())
+        .await; // Ignore errors if column already exists
+    
     sqlx::query(
         "INSERT INTO messages (id, sender_id, recipient_id, plaintext, ciphertext, nonce, shared_secret,
          pqc_signature, classical_signature, pqc_ciphertext, classical_ephemeral_public,
-         is_time_locked, unlock_time, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+         is_time_locked, unlock_time, created_at, crypto_mode)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )
     .bind(&message_id)
     .bind(&sender_id)
@@ -132,6 +147,7 @@ async fn send_message(
     .bind(req.time_lock.is_some() as i32)
     .bind(&req.time_lock)
     .bind(&now)
+    .bind(&crypto_mode) // Store which crypto mode was used
     .execute(pool.get_ref())
     .await?;
     
@@ -146,6 +162,7 @@ async fn send_message(
         unlock_time: req.time_lock.clone(),
         created_at: now,
         status: "sent".to_string(),
+        crypto_mode: crypto_mode.clone(),
     }))
 }
 
@@ -161,7 +178,8 @@ async fn get_messages(
         "SELECT m.id, m.sender_id, m.recipient_id, m.plaintext, m.ciphertext, m.nonce, m.shared_secret,
                 m.is_time_locked, m.unlock_time, m.created_at, m.read_at,
                 s.username as sender_username, s.email as sender_email,
-                r.username as recipient_username, r.email as recipient_email
+                r.username as recipient_username, r.email as recipient_email,
+                COALESCE(m.crypto_mode, 'Hybrid') as crypto_mode
          FROM messages m
          JOIN users s ON m.sender_id = s.id
          JOIN users r ON m.recipient_id = r.id
@@ -191,6 +209,7 @@ async fn get_messages(
         let sender_email: String = row.get(12);
         let recipient_username: String = row.get(13);
         let recipient_email: String = row.get(14);
+        let crypto_mode: String = row.get(15);
         
         // Determine status
         let status = if read_at.is_some() {
@@ -235,6 +254,7 @@ async fn get_messages(
             unlock_time,
             created_at,
             status: status.to_string(),
+            crypto_mode,
         });
     }
     

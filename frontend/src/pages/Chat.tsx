@@ -20,6 +20,7 @@ interface Message {
   unlock_time: string | null
   created_at: string
   status: 'sent' | 'delivered' | 'read'
+  crypto_mode: string
 }
 
 export default function Chat() {
@@ -303,12 +304,22 @@ export default function Chat() {
                             )}
                             <div className="text-sm break-words">{msg.message}</div>
                             <div className="flex items-center justify-between mt-2 text-xs opacity-80">
-                              <span>{new Date(msg.created_at).toLocaleTimeString()}</span>
+                              <div className="flex items-center space-x-2">
+                                <span>{new Date(msg.created_at).toLocaleTimeString()}</span>
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                  msg.crypto_mode === 'PostQuantum' ? 'bg-green-600 text-white' :
+                                  msg.crypto_mode === 'Classical' ? 'bg-yellow-600 text-white' :
+                                  'bg-blue-600 text-white'
+                                }`}>
+                                  {msg.crypto_mode === 'PostQuantum' ? '🛡️ PQC' :
+                                   msg.crypto_mode === 'Classical' ? '🔒 Classical' :
+                                   '⚡ Hybrid'}
+                                </span>
+                              </div>
                               <div className="flex items-center space-x-1">
                                 {msg.is_time_locked && (
                                   <Clock className="h-3 w-3 text-yellow-400" />
                                 )}
-                                <span>🔒</span>
                                 {getStatusIcon(msg)}
                               </div>
                             </div>
