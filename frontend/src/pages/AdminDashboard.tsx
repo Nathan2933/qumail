@@ -50,7 +50,7 @@ export default function AdminDashboard() {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('http://localhost:8081/api/admin/stats');
+      const response = await fetch('/api/admin/stats');
       const data = await response.json();
       setStats(data);
     } catch (error) {
@@ -60,7 +60,7 @@ export default function AdminDashboard() {
 
   const fetchCurrentMode = async () => {
     try {
-      const response = await fetch('http://localhost:8081/api/admin/crypto-mode');
+      const response = await fetch('/api/admin/crypto-mode');
       const data = await response.json();
       setCurrentMode(data.current_mode);
       setSelectedMode(data.current_mode);
@@ -71,7 +71,7 @@ export default function AdminDashboard() {
 
   const fetchHistory = async () => {
     try {
-      const response = await fetch('http://localhost:8081/api/admin/crypto-mode/history');
+      const response = await fetch('/api/admin/crypto-mode/history');
       const data = await response.json();
       setHistory(data);
     } catch (error) {
@@ -81,7 +81,7 @@ export default function AdminDashboard() {
 
   const handleModeChange = async () => {
     try {
-      const response = await fetch('http://localhost:8081/api/admin/crypto-mode', {
+      const response = await fetch('/api/admin/crypto-mode', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -144,7 +144,7 @@ export default function AdminDashboard() {
 
     try {
       // Simulate encryption test by checking current mode
-      const response = await fetch('http://localhost:8081/api/admin/crypto-mode');
+      const response = await fetch('/api/admin/crypto-mode');
       const data = await response.json();
       
       const mode = data.current_mode;
