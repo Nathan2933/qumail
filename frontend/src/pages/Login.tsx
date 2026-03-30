@@ -36,7 +36,12 @@ export default function Login() {
         setError(data.message || 'Invalid email or password')
       }
     } catch (err) {
-      setError('Network error. Please check if the backend is running.')
+      console.error('Login error:', err)
+      if (err instanceof TypeError && err.message.includes('Failed to fetch')) {
+        setError('Cannot connect to backend. Is it running on http://localhost:8081?')
+      } else {
+        setError('Network error. Please check if the backend is running.')
+      }
     } finally {
       setLoading(false)
     }

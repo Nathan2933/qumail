@@ -1,5 +1,5 @@
 import { TrendingUp, Cpu, AlertTriangle, Info } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts'
+import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts'
 
 // Simulated quantum computing progress data
 const quantumProgressData = [
@@ -188,6 +188,11 @@ function NewsItem({ date, title, impact, description }: NewsItemProps) {
     </div>
   )
 }
+
+
+
+
+
 
 
 

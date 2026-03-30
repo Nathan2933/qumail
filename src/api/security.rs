@@ -13,6 +13,12 @@ struct SecurityStatusResponse {
     estimated_safe_years: u32,
 }
 
+#[derive(Serialize)]
+struct DemoKeysResponse {
+    pqc_key: String,
+    classical_key: String,
+}
+
 async fn get_security_status() -> Result<impl Responder> {
     let hybrid = HybridCrypto::new()?;
     let status = hybrid.get_security_status();
@@ -27,12 +33,33 @@ async fn get_security_status() -> Result<impl Responder> {
     }))
 }
 
+async fn get_demo_keys() -> Result<impl Responder> {
+    // Generate actual hybrid keys using the backend cryptographic engine
+    let hybrid = HybridCrypto::new()?;
+    let (public_key, _secret_key) = hybrid.generate_hybrid_keypair()?;
+    
+    // Convert keys to hex to send to frontend
+    let pqc_hex = hex::encode(&public_key.pqc_kem);
+    let classical_hex = hex::encode(&public_key.classical_kem);
+    
+    Ok(HttpResponse::Ok().json(DemoKeysResponse {
+        pqc_key: pqc_hex,
+        classical_key: classical_hex,
+    }))
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/security")
             .route("/status", web::get().to(get_security_status))
+            .route("/demo-keys", web::get().to(get_demo_keys))
     );
 }
+
+
+
+
+
 
 
 

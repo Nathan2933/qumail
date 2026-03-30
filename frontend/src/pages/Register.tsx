@@ -42,7 +42,12 @@ export default function Register() {
         setError(data.message || 'Registration failed. Please try again.')
       }
     } catch (err) {
-      setError('Network error. Please check if the backend is running.')
+      console.error('Registration error:', err)
+      if (err instanceof TypeError && err.message.includes('Failed to fetch')) {
+        setError('Cannot connect to backend. Is it running on http://localhost:8081?')
+      } else {
+        setError('Network error. Please check if the backend is running.')
+      }
     } finally {
       setLoading(false)
     }

@@ -44,11 +44,10 @@ async fn main() -> std::io::Result<()> {
     
     // Start HTTP server
     HttpServer::new(move || {
-        // Configure CORS - Allow all localhost ports for development
+        // Configure CORS - Allow all origins for network access
+        // In production, restrict this to specific domains
         let cors = actix_cors::Cors::default()
-            .allowed_origin("http://localhost:5173")
-            .allowed_origin("http://localhost:5174")
-            .allowed_origin("http://localhost:3000")
+            .allow_any_origin()
             .allowed_methods(vec!["GET", "POST", "PUT", "DELETE", "OPTIONS"])
             .allowed_headers(vec![
                 actix_web::http::header::AUTHORIZATION,

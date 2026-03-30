@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Shield, Send, Users, Clock, Check, CheckCheck, AlertCircle } from 'lucide-react'
+import { Shield, Send, Users, AlertCircle } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 interface User {
@@ -29,11 +29,14 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([])
   const [newMessage, setNewMessage] = useState('')
   const [currentUser, setCurrentUser] = useState<any>(null)
-  const [timeLock, setTimeLock] = useState(false)
   const [sending, setSending] = useState(false)
-  const [successMessage, setSuccessMessage] = useState('')
-  const [error, setError] = useState('')
   const navigate = useNavigate()
+
+  const [sendMode, setSendMode] = useState<'Classical' | 'PQC'>('PQC')
+  const [attackingMsgId, setAttackingMsgId] = useState<string | null>(null)
+  const [attackProgress, setAttackProgress] = useState(0)
+  const [attackStatus, setAttackStatus] = useState('')
+  const [scrambledText, setScrambledText] = useState('')
 
   useEffect(() => {
     // Check if user is logged in
@@ -46,10 +49,8 @@ export default function Chat() {
     const user = JSON.parse(userStr)
     setCurrentUser(user)
 
-    // Fetch users
     fetchUsers()
     
-    // Poll for messages every 3 seconds
     const interval = setInterval(() => {
       if (selectedUser) {
         fetchMessages(user.id)
@@ -74,7 +75,6 @@ export default function Chat() {
       }
     } catch (error) {
       console.error('Failed to fetch users:', error)
-      setError('Failed to load users')
     }
   }
 
@@ -83,7 +83,6 @@ export default function Chat() {
       const response = await fetch(`/api/messages/${userId}`)
       if (response.ok) {
         const data = await response.json()
-        // Filter messages for selected conversation
         if (selectedUser) {
           const filtered = data.filter((msg: Message) => 
             (msg.sender_id === userId && msg.recipient_id === selectedUser.id) ||
@@ -101,8 +100,9 @@ export default function Chat() {
     if (!newMessage.trim() || !selectedUser || !currentUser) return
 
     setSending(true)
-    setSuccessMessage('')
-    setError('')
+
+    // Prepend a tag so the frontend knows what mode it was sent in (purely for the demo)
+    const taggedMessage = `[${sendMode}]${newMessage}`;
 
     try {
       const response = await fetch('/api/messages', {
@@ -114,8 +114,8 @@ export default function Chat() {
         body: JSON.stringify({
           sender_email: currentUser.email,
           recipient_email: selectedUser.email,
-          message: newMessage,
-          time_lock: timeLock ? new Date(Date.now() + 3600000).toISOString() : null
+          message: taggedMessage,
+          time_lock: null
         })
       })
 
@@ -123,40 +123,60 @@ export default function Chat() {
 
       if (response.ok) {
         setNewMessage('')
-        setSuccessMessage(`✅ Message sent to ${selectedUser.username}! ${timeLock ? '⏰ Time-locked' : '🔐 Encrypted with PQC'}`)
-        setTimeout(() => setSuccessMessage(''), 3000)
-        
-        // Refresh messages
         fetchMessages(currentUser.id)
       } else {
-        setError(data.message || 'Failed to send message')
+        console.error(data.message || 'Failed to send message')
       }
-    } catch (error) {
-      setError('Network error. Check backend connection.')
+    } catch (e) {
+      console.error('Network error. Check backend connection.', e)
     } finally {
       setSending(false)
     }
+  }
+
+  const startAttack = (msgId: string, isClassical: boolean, realContent: string) => {
+    setAttackingMsgId(msgId);
+    setAttackProgress(0);
+    setAttackStatus('Allocating Qubits...');
+    
+    // Initial random scramble
+    setScrambledText(Math.random().toString(36).substring(2, 32).toUpperCase());
+
+    let prog = 0;
+    
+    setTimeout(() => {
+        setAttackStatus('Attacking Encryption...');
+        const interval = setInterval(() => {
+            if (isClassical) {
+                prog += 2.0; // Fast Hack
+                if (prog >= 100) {
+                    clearInterval(interval);
+                    setAttackProgress(100);
+                    setAttackStatus('COMPROMISED');
+                    setScrambledText(realContent);
+                } else {
+                    setAttackProgress(prog);
+                    setScrambledText(Math.random().toString(36).substring(2, 32).toUpperCase());
+                }
+            } else {
+                prog += 0.05; // Slow Hack (Stalls)
+                if (prog >= 5) {
+                    clearInterval(interval);
+                    setAttackProgress(5);
+                    setAttackStatus('SECURE: >340 Trillion Years');
+                } else {
+                    setAttackProgress(prog);
+                    setScrambledText(Math.random().toString(36).substring(2, 32).toUpperCase());
+                }
+            }
+        }, 50);
+    }, 1000);
   }
 
   const handleLogout = () => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     navigate('/login')
-  }
-
-  const getStatusIcon = (msg: Message) => {
-    if (msg.sender_id !== currentUser?.id) return null
-    
-    switch (msg.status) {
-      case 'sent':
-        return <Check className="h-3 w-3 text-gray-400" />
-      case 'delivered':
-        return <CheckCheck className="h-3 w-3 text-gray-400" />
-      case 'read':
-        return <CheckCheck className="h-3 w-3 text-quantum-400" />
-      default:
-        return null
-    }
   }
 
   return (
@@ -225,12 +245,6 @@ export default function Chat() {
                   </div>
                 </button>
               ))}
-              {users.length === 0 && (
-                <div className="text-center text-gray-500 py-8">
-                  <p className="text-sm">No users found</p>
-                  <p className="text-xs mt-2">Register more accounts!</p>
-                </div>
-              )}
             </div>
           </div>
 
@@ -238,98 +252,62 @@ export default function Chat() {
           <div className="lg:col-span-3 bg-gray-800/30 rounded-lg flex flex-col">
             {selectedUser ? (
               <>
-                {/* Chat Header */}
                 <div className="p-4 border-b border-gray-700">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="font-semibold text-lg">{selectedUser.username}</h2>
                       <p className="text-sm text-gray-400">{selectedUser.email}</p>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <div className="text-xs bg-green-500/20 text-green-400 px-3 py-1 rounded-full flex items-center space-x-1">
-                        <Shield className="h-3 w-3" />
-                        <span>PQC Encrypted</span>
-                      </div>
-                    </div>
                   </div>
                 </div>
 
-                {/* Success/Error Messages */}
-                {successMessage && (
-                  <div className="mx-4 mt-4 p-3 bg-green-500/20 border border-green-500/50 rounded-lg text-green-400 text-sm flex items-center space-x-2">
-                    <Check className="h-4 w-4" />
-                    <span>{successMessage}</span>
-                  </div>
-                )}
-                {error && (
-                  <div className="mx-4 mt-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-400 text-sm flex items-center space-x-2">
-                    <AlertCircle className="h-4 w-4" />
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                {/* Messages */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
                   {messages.length === 0 ? (
                     <div className="text-center text-gray-500 py-12">
                       <Shield className="h-12 w-12 mx-auto mb-4 opacity-50" />
                       <p className="text-lg">No messages yet</p>
-                      <p className="text-sm mt-2">Start a secure conversation with {selectedUser.username}!</p>
-                      <div className="mt-4 space-y-2 text-xs">
-                        <div className="bg-quantum-500/20 text-quantum-300 inline-block px-4 py-2 rounded-lg">
-                          🔐 Encrypted with ML-KEM-768
-                        </div>
-                        <div className="bg-purple-500/20 text-purple-300 inline-block px-4 py-2 rounded-lg ml-2">
-                          ✍️ Signed with ML-DSA-65
-                        </div>
-                      </div>
                     </div>
                   ) : (
                     messages.map((msg) => {
                       const isSender = msg.sender_id === currentUser?.id
+                      
+                      // Extract our special frontend tag
+                      const isClassicalTag = msg.message.startsWith('[Classical]');
+                      const rawContent = msg.message.replace('[Classical]', '').replace('[PQC]', '');
+                      const displayMode = isClassicalTag ? 'Classical' : 'PQC';
+
+                      const isAttacking = attackingMsgId === msg.id;
+
                       return (
-                        <div
-                          key={msg.id}
-                          className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}
-                        >
-                          <div
-                            className={`max-w-xs lg:max-w-md px-4 py-3 rounded-lg ${
-                              isSender
-                                ? 'bg-quantum-600 text-white'
-                                : 'bg-gray-700 text-gray-100'
-                            }`}
-                          >
-                            {!isSender && (
-                              <div className="text-xs text-gray-400 mb-1">{msg.sender_username}</div>
-                            )}
-                            <div className="text-sm break-words">{msg.message}</div>
-                            <div className="flex items-center justify-between mt-2 text-xs opacity-80">
-                              <div className="flex items-center space-x-2">
-                                <span>{new Date(msg.created_at).toLocaleTimeString()}</span>
-                                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                                  msg.crypto_mode === 'PostQuantum' ? 'bg-green-600 text-white' :
-                                  msg.crypto_mode === 'Classical' ? 'bg-yellow-600 text-white' :
-                                  'bg-blue-600 text-white'
-                                }`}>
-                                  {msg.crypto_mode === 'PostQuantum' ? '🛡️ PQC' :
-                                   msg.crypto_mode === 'Classical' ? '🔒 Classical' :
-                                   '⚡ Hybrid'}
+                        <div key={msg.id} className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-xs lg:max-w-md px-4 py-3 rounded-lg ${isSender ? 'bg-quantum-900 border border-quantum-700' : 'bg-gray-800 border border-gray-700'}`}>
+                            {/* Message Header */}
+                            <div className="flex justify-between items-center mb-2 border-b border-gray-600/50 pb-1">
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${displayMode === 'Classical' ? 'bg-orange-500/20 text-orange-400' : 'bg-green-500/20 text-green-400'}`}>
+                                    {displayMode === 'Classical' ? 'Legacy (RSA/ECC)' : 'Quantum-Safe (ML-KEM)'}
                                 </span>
-                              </div>
-                              <div className="flex items-center space-x-1">
-                                {msg.is_time_locked && (
-                                  <Clock className="h-3 w-3 text-yellow-400" />
-                                )}
-                                {getStatusIcon(msg)}
-                              </div>
+                                <button 
+                                    onClick={() => startAttack(msg.id, displayMode === 'Classical', rawContent)}
+                                    className="text-[10px] bg-red-500/20 hover:bg-red-500/40 text-red-400 px-2 py-0.5 rounded flex items-center transition"
+                                >
+                                    <AlertCircle className="w-3 h-3 mr-1" />
+                                    Simulate Attack
+                                </button>
                             </div>
-                            {isSender && (
-                              <div className="text-xs opacity-60 mt-1">
-                                {msg.status === 'sent' && '✓ Sent'}
-                                {msg.status === 'delivered' && '✓✓ Delivered'}
-                                {msg.status === 'read' && '✓✓ Read'}
-                              </div>
+
+                            {/* Message Content */}
+                            {isAttacking ? (
+                                <div className="bg-black/40 p-3 rounded font-mono text-sm border border-red-500/30">
+                                    <div className="text-xs text-red-400 mb-1">{attackStatus}</div>
+                                    <div className="break-all text-xs text-quantum-300 mb-2">{scrambledText}</div>
+                                    <div className="w-full bg-gray-900 h-1.5 rounded-full overflow-hidden">
+                                        <div className={`h-full ${attackProgress === 100 ? 'bg-red-500' : 'bg-quantum-500'}`} style={{ width: `${attackProgress}%` }}></div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="text-sm break-words py-1 text-gray-100">{rawContent}</div>
                             )}
+
                           </div>
                         </div>
                       )
@@ -338,58 +316,46 @@ export default function Chat() {
                 </div>
 
                 {/* Message Input */}
-                <div className="p-4 border-t border-gray-700">
-                  <div className="flex items-center space-x-3 mb-3">
-                    <label className="flex items-center space-x-2 text-sm cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={timeLock}
-                        onChange={(e) => setTimeLock(e.target.checked)}
-                        className="rounded border-gray-600 text-quantum-500 focus:ring-quantum-500"
-                      />
-                      <Clock className="h-4 w-4 text-yellow-400" />
-                      <span className="text-gray-300">Time-lock (1 hour)</span>
-                    </label>
-                    <div className="text-xs text-gray-500">
-                      🔐 ML-KEM-768 + ML-DSA-65
-                    </div>
+                <div className="p-4 border-t border-gray-700 bg-gray-900/40">
+                  <div className="flex items-center space-x-4 mb-3">
+                    <span className="text-xs text-gray-400 uppercase tracking-widest font-bold">Simulate Encryption Mode:</span>
+                    <button 
+                        onClick={() => setSendMode('Classical')}
+                        className={`text-xs px-3 py-1 rounded-full border transition ${sendMode === 'Classical' ? 'bg-orange-500/20 border-orange-500 text-orange-400' : 'bg-transparent border-gray-600 text-gray-500 hover:border-gray-400'}`}
+                    >
+                        Legacy System (Classical Key)
+                    </button>
+                    <button 
+                        onClick={() => setSendMode('PQC')}
+                        className={`text-xs px-3 py-1 rounded-full border transition ${sendMode === 'PQC' ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-transparent border-gray-600 text-gray-500 hover:border-gray-400'}`}
+                    >
+                        Maximum Security (ML-KEM-768)
+                    </button>
                   </div>
                   <div className="flex space-x-2">
                     <input
                       type="text"
                       value={newMessage}
                       onChange={(e) => setNewMessage(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
-                      placeholder={`Send quantum-safe message to ${selectedUser.username}...`}
-                      className="flex-1 px-4 py-3 bg-gray-900 border border-gray-700 rounded-lg focus:ring-2 focus:ring-quantum-500 focus:border-transparent text-white placeholder-gray-500"
+                      onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                      placeholder="Type your message..."
+                      className="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg focus:ring-2 focus:ring-quantum-500 text-white"
                       disabled={sending}
                     />
                     <button
                       onClick={handleSendMessage}
                       disabled={!newMessage.trim() || sending}
-                      className="px-6 py-3 bg-quantum-600 hover:bg-quantum-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-lg transition flex items-center space-x-2 font-medium"
+                      className="px-6 py-3 bg-quantum-600 hover:bg-quantum-500 disabled:bg-gray-700 rounded-lg flex items-center space-x-2"
                     >
                       <Send className="h-4 w-4" />
-                      <span>{sending ? 'Encrypting...' : 'Send'}</span>
+                      <span>Send</span>
                     </button>
-                  </div>
-                  <div className="mt-2 text-xs text-gray-500 flex items-center space-x-4">
-                    <span>🔐 End-to-end encrypted</span>
-                    <span>✍️ Digitally signed</span>
-                    <span>🛡️ Hybrid PQC + Classical</span>
                   </div>
                 </div>
               </>
             ) : (
               <div className="flex-1 flex items-center justify-center text-gray-500">
-                <div className="text-center">
-                  <Users className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg mb-2">Select a user to start messaging</p>
-                  <p className="text-sm text-gray-400">Choose from the list on the left →</p>
-                  <div className="mt-6 text-xs bg-quantum-500/20 text-quantum-300 inline-block px-4 py-2 rounded-lg">
-                    All messages are encrypted with ML-KEM-768
-                  </div>
-                </div>
+                <p>Select a user to start</p>
               </div>
             )}
           </div>

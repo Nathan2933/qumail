@@ -7,6 +7,7 @@ import Security from './pages/Security'
 import Chat from './pages/Chat'
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
+import Simulator from './pages/Simulator'
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/messages" element={<Messages />} />
           <Route path="/security" element={<Security />} />
+          <Route path="/simulator" element={<Simulator />} />
           
           {/* Admin Routes */}
           <Route path="/admin-login" element={<AdminLogin />} />
