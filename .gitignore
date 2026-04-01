@@ -1,4 +1,4 @@
-﻿# Rust
+# Rust
 /target/
 **/*.rs.bk
 *.pdb
@@ -8,6 +8,7 @@ Cargo.lock
 node_modules/
 frontend/node_modules/
 frontend/dist/
+.vite/
 *.log
 npm-debug.log*
 .npm
