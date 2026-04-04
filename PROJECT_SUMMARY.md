@@ -114,8 +114,8 @@ E:\PQC\
 │   └── Dockerfile                  # Frontend container
 │
 ├── 🐳 DOCKER DEPLOYMENT
-│   ├── docker-compose.yml          # Full stack orchestration
-│   ├── Dockerfile.backend          # Rust backend container
+│   ├── Dockerfile                  # Rust backend (SQLite)
+│   ├── docker-compose.prod.yml     # Backend + Nginx frontend
 │   └── .dockerignore
 │
 └── 📝 CONFIGURATION
@@ -126,14 +126,14 @@ E:\PQC\
 
 ## 🚀 **How to Run**
 
-### **Option 1: Docker (Easiest)**
+### **Option 1: Docker (SQLite stack)**
 ```bash
-# From E:\PQC directory
-docker-compose up -d
+# From project root (set JWT_SECRET in .env first for real use)
+docker compose -f docker-compose.prod.yml up --build -d
 
 # Access:
-# Frontend: http://localhost:3000
-# Backend API: http://localhost:8080
+# Frontend: http://localhost:8080
+# Backend API (internal): backend:8080 via /api proxy
 ```
 
 ### **Option 2: Local Development**
