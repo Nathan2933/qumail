@@ -1,6 +1,7 @@
-import { Shield, AlertCircle } from 'lucide-react'
+import { Mail, Lock, AlertCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import BrandNav from '../components/BrandNav'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -26,11 +27,8 @@ export default function Login() {
       const data = await response.json()
 
       if (response.ok) {
-        // Store token and user data
         localStorage.setItem('token', data.token)
         localStorage.setItem('user', JSON.stringify(data.user))
-        
-        // Redirect to dashboard
         navigate('/')
       } else {
         setError(data.message || 'Invalid email or password')
@@ -48,91 +46,102 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center mb-4">
-            <Shield className="h-12 w-12 text-quantum-400" />
-          </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Welcome to QuMail</h1>
-          <p className="text-gray-400">Quantum-safe messaging platform</p>
-        </div>
+    <div className="min-h-screen flex flex-col">
+      <BrandNav variant="marketing" />
 
-        <div className="bg-gray-800/50 backdrop-blur-sm rounded-lg p-8 shadow-xl border border-quantum-700/30">
-          {/* Error Message */}
-          {error && (
-            <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 rounded-lg flex items-start space-x-3">
-              <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-red-400">Login Failed</p>
-                <p className="text-sm text-red-300 mt-1">{error}</p>
+      <div className="flex-1 flex items-center justify-center px-4 py-10 bg-canvas">
+        <div className="w-full max-w-md">
+          <div className="bg-white rounded-2xl shadow-xl border border-black/5 p-8 sm:p-10">
+            <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
+            <p className="text-gray-600 text-sm mt-1 mb-8">
+              Enter your credentials to access your account
+            </p>
+
+            {error && (
+              <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex gap-3">
+                <AlertCircle className="h-5 w-5 text-black shrink-0 mt-0.5" strokeWidth={2} />
+                <div>
+                  <p className="font-medium text-gray-900 text-sm">Login failed</p>
+                  <p className="text-sm text-gray-600 mt-1">{error}</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-2">
-                Email
-              </label>
-              <input
-                type="email"
-                id="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg focus:ring-2 focus:ring-quantum-500 focus:border-transparent text-white"
-                placeholder="you@example.com"
-                required
+            <form className="space-y-5" onSubmit={handleSubmit}>
+              <div>
+                <label htmlFor="email" className="block text-sm font-semibold text-gray-800 mb-2">
+                  Email
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-black pointer-events-none"
+                    strokeWidth={2}
+                  />
+                  <input
+                    type="email"
+                    id="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-brand focus:border-transparent outline-none transition-shadow"
+                    placeholder="you@example.com"
+                    required
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between items-center mb-2">
+                  <label htmlFor="password" className="text-sm font-semibold text-gray-800">
+                    Password
+                  </label>
+                  <span className="text-xs text-gray-500">Forgot password?</span>
+                </div>
+                <div className="relative">
+                  <Lock
+                    className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-black pointer-events-none"
+                    strokeWidth={2}
+                  />
+                  <input
+                    type="password"
+                    id="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-brand focus:border-transparent outline-none transition-shadow"
+                    placeholder="••••••••"
+                    required
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
                 disabled={loading}
-              />
-            </div>
+                className="w-full bg-brand hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <span className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Signing in…
+                  </>
+                ) : (
+                  'Login'
+                )}
+              </button>
+            </form>
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-2">
-                Password
-              </label>
-              <input
-                type="password"
-                id="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded-lg focus:ring-2 focus:ring-quantum-500 focus:border-transparent text-white"
-                placeholder="••••••••"
-                required
-                disabled={loading}
-              />
-            </div>
+            <p className="mt-8 text-center text-sm text-gray-600">
+              Don&apos;t have an account?{' '}
+              <a href="/register" className="font-semibold text-brand hover:underline">
+                Register here
+              </a>
+            </p>
+          </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-quantum-600 hover:bg-quantum-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-lg transition flex items-center justify-center"
-            >
-              {loading ? (
-                <>
-                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Signing In...
-                </>
-              ) : (
-                'Sign In'
-              )}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-gray-400">
-            Don't have an account?{' '}
-            <a href="/register" className="text-quantum-400 hover:text-quantum-300">
-              Register
-            </a>
+          <p className="mt-6 text-center text-xs text-gray-500">
+            Protected by ML-KEM-768 and ML-DSA — NIST-aligned hybrid messaging
           </p>
-        </div>
-
-        <div className="mt-8 text-center text-xs text-gray-500">
-          <p>🔐 Protected by ML-KEM-768 and ML-DSA-65</p>
-          <p className="mt-1">NIST FIPS 203 & 204 Compliant</p>
         </div>
       </div>
     </div>

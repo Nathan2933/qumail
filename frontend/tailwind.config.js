@@ -7,6 +7,9 @@ export default {
   theme: {
     extend: {
       colors: {
+        brand: '#3C5A3E',
+        /** Main content background (e.g. behind login card) */
+        canvas: '#faf9f6',
         quantum: {
           50: '#f0f9ff',
           100: '#e0f2fe',

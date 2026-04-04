@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Shield, Send, Users, AlertCircle } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import BrandNav from '../components/BrandNav'
 
 interface User {
   id: string
@@ -173,141 +174,116 @@ export default function Chat() {
     }, 1000);
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    navigate('/login')
-  }
-
   return (
-    <div className="min-h-screen text-white">
-      {/* Header */}
-      <header className="border-b border-quantum-700/30 bg-gray-900/50 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <Shield className="h-8 w-8 text-quantum-400" />
-              <h1 className="text-2xl font-bold">QuMail</h1>
-              <span className="px-2 py-1 text-xs bg-quantum-500/20 text-quantum-300 rounded-full">
-                Quantum-Safe
-              </span>
-            </div>
-            <div className="flex items-center space-x-6">
-              <span className="text-sm text-gray-400">
-                👤 {currentUser?.username || 'User'}
-              </span>
-              <button
-                onClick={handleLogout}
-                className="px-4 py-2 text-sm bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition"
-              >
-                Logout
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen flex flex-col bg-canvas text-gray-900">
+      <BrandNav variant="app" userName={currentUser?.username} />
 
-      <div className="container mx-auto px-4 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6" style={{height: 'calc(100vh - 200px)'}}>
-          {/* Users List */}
-          <div className="lg:col-span-1 bg-gray-800/30 rounded-lg p-4 overflow-y-auto">
-            <div className="flex items-center mb-4">
-              <Users className="h-5 w-5 text-quantum-400 mr-2" />
+      <div className="flex-1 container mx-auto px-4 py-6 min-h-0">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-5.5rem-3rem)] min-h-[420px]">
+          <aside className="lg:col-span-1 bg-white rounded-2xl shadow-lg border border-black/5 p-4 overflow-y-auto flex flex-col">
+            <div className="flex items-center gap-2 mb-4 text-gray-900">
+              <Users className="h-5 w-5 text-black shrink-0" strokeWidth={2} />
               <h3 className="font-semibold">Users ({users.length})</h3>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 flex-1">
               {users.map((user) => (
                 <button
                   key={user.id}
+                  type="button"
                   onClick={() => {
                     if (user.id !== currentUser?.id) {
                       setSelectedUser(user)
                       fetchMessages(currentUser.id)
                     }
                   }}
-                  className={`w-full p-3 rounded-lg text-left transition ${
+                  className={`w-full p-3 rounded-xl text-left transition border ${
                     selectedUser?.id === user.id
-                      ? 'bg-quantum-600 ring-2 ring-quantum-400'
+                      ? 'bg-brand/10 border-brand ring-2 ring-brand/30'
                       : user.id === currentUser?.id
-                      ? 'bg-gray-900/30 opacity-60 cursor-not-allowed'
-                      : 'bg-gray-900/50 hover:bg-gray-900/70'
+                        ? 'bg-gray-50 opacity-60 cursor-not-allowed border-gray-100'
+                        : 'bg-gray-50 hover:bg-gray-100 border-gray-100'
                   }`}
                   disabled={user.id === currentUser?.id}
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-medium">{user.username}</div>
-                      <div className="text-xs text-gray-400 truncate">{user.email}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-medium text-gray-900 truncate">{user.username}</div>
+                      <div className="text-xs text-gray-500 truncate">{user.email}</div>
                     </div>
                     {user.id === currentUser?.id && (
-                      <span className="text-xs text-quantum-400">You</span>
+                      <span className="text-xs font-medium text-brand shrink-0">You</span>
                     )}
                   </div>
                 </button>
               ))}
             </div>
-          </div>
+          </aside>
 
-          {/* Chat Area */}
-          <div className="lg:col-span-3 bg-gray-800/30 rounded-lg flex flex-col">
+          <section className="lg:col-span-3 bg-white rounded-2xl shadow-lg border border-black/5 flex flex-col min-h-0 overflow-hidden">
             {selectedUser ? (
               <>
-                <div className="p-4 border-b border-gray-700">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="font-semibold text-lg">{selectedUser.username}</h2>
-                      <p className="text-sm text-gray-400">{selectedUser.email}</p>
-                    </div>
-                  </div>
+                <div className="p-4 border-b border-gray-100 shrink-0">
+                  <h2 className="font-semibold text-lg text-gray-900">{selectedUser.username}</h2>
+                  <p className="text-sm text-gray-500">{selectedUser.email}</p>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 bg-gray-50/90">
                   {messages.length === 0 ? (
                     <div className="text-center text-gray-500 py-12">
-                      <Shield className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                      <p className="text-lg">No messages yet</p>
+                      <Shield className="h-12 w-12 mx-auto mb-4 text-black/25" strokeWidth={1.5} />
+                      <p className="text-lg font-medium text-gray-600">No messages yet</p>
                     </div>
                   ) : (
                     messages.map((msg) => {
                       const isSender = msg.sender_id === currentUser?.id
-                      
-                      // Extract our special frontend tag
-                      const isClassicalTag = msg.message.startsWith('[Classical]');
-                      const rawContent = msg.message.replace('[Classical]', '').replace('[PQC]', '');
-                      const displayMode = isClassicalTag ? 'Classical' : 'PQC';
-
-                      const isAttacking = attackingMsgId === msg.id;
+                      const isClassicalTag = msg.message.startsWith('[Classical]')
+                      const rawContent = msg.message.replace('[Classical]', '').replace('[PQC]', '')
+                      const displayMode = isClassicalTag ? 'Classical' : 'PQC'
+                      const isAttacking = attackingMsgId === msg.id
 
                       return (
                         <div key={msg.id} className={`flex ${isSender ? 'justify-end' : 'justify-start'}`}>
-                          <div className={`max-w-xs lg:max-w-md px-4 py-3 rounded-lg ${isSender ? 'bg-quantum-900 border border-quantum-700' : 'bg-gray-800 border border-gray-700'}`}>
-                            {/* Message Header */}
-                            <div className="flex justify-between items-center mb-2 border-b border-gray-600/50 pb-1">
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${displayMode === 'Classical' ? 'bg-orange-500/20 text-orange-400' : 'bg-green-500/20 text-green-400'}`}>
-                                    {displayMode === 'Classical' ? 'Legacy (RSA/ECC)' : 'Quantum-Safe (ML-KEM)'}
-                                </span>
-                                <button 
-                                    onClick={() => startAttack(msg.id, displayMode === 'Classical', rawContent)}
-                                    className="text-[10px] bg-red-500/20 hover:bg-red-500/40 text-red-400 px-2 py-0.5 rounded flex items-center transition"
-                                >
-                                    <AlertCircle className="w-3 h-3 mr-1" />
-                                    Simulate Attack
-                                </button>
+                          <div
+                            className={`max-w-xs lg:max-w-md px-4 py-3 rounded-xl shadow-sm border ${
+                              isSender
+                                ? 'bg-brand/10 border-brand/25 text-gray-900'
+                                : 'bg-white border-gray-200 text-gray-900'
+                            }`}
+                          >
+                            <div className="flex justify-between items-center gap-2 mb-2 border-b border-gray-200/80 pb-2">
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                                  displayMode === 'Classical'
+                                    ? 'bg-amber-100 text-amber-900'
+                                    : 'bg-emerald-100 text-emerald-900'
+                                }`}
+                              >
+                                {displayMode === 'Classical' ? 'Legacy (RSA/ECC)' : 'Quantum-Safe (ML-KEM)'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => startAttack(msg.id, displayMode === 'Classical', rawContent)}
+                                className="text-[10px] font-semibold text-gray-700 hover:bg-gray-100 px-2 py-1 rounded-lg flex items-center gap-1 border border-gray-200"
+                              >
+                                <AlertCircle className="w-3.5 h-3.5 text-black" strokeWidth={2} />
+                                Simulate attack
+                              </button>
                             </div>
 
-                            {/* Message Content */}
                             {isAttacking ? (
-                                <div className="bg-black/40 p-3 rounded font-mono text-sm border border-red-500/30">
-                                    <div className="text-xs text-red-400 mb-1">{attackStatus}</div>
-                                    <div className="break-all text-xs text-quantum-300 mb-2">{scrambledText}</div>
-                                    <div className="w-full bg-gray-900 h-1.5 rounded-full overflow-hidden">
-                                        <div className={`h-full ${attackProgress === 100 ? 'bg-red-500' : 'bg-quantum-500'}`} style={{ width: `${attackProgress}%` }}></div>
-                                    </div>
+                              <div className="bg-gray-100 p-3 rounded-lg font-mono text-sm border border-gray-200">
+                                <div className="text-xs text-red-700 font-medium mb-1">{attackStatus}</div>
+                                <div className="break-all text-xs text-gray-800 mb-2">{scrambledText}</div>
+                                <div className="w-full bg-white h-1.5 rounded-full overflow-hidden border border-gray-200">
+                                  <div
+                                    className={`h-full ${attackProgress === 100 ? 'bg-red-500' : 'bg-brand'}`}
+                                    style={{ width: `${attackProgress}%` }}
+                                  />
                                 </div>
+                              </div>
                             ) : (
-                                <div className="text-sm break-words py-1 text-gray-100">{rawContent}</div>
+                              <div className="text-sm break-words py-1 text-gray-900">{rawContent}</div>
                             )}
-
                           </div>
                         </div>
                       )
@@ -315,50 +291,61 @@ export default function Chat() {
                   )}
                 </div>
 
-                {/* Message Input */}
-                <div className="p-4 border-t border-gray-700 bg-gray-900/40">
-                  <div className="flex items-center space-x-4 mb-3">
-                    <span className="text-xs text-gray-400 uppercase tracking-widest font-bold">Simulate Encryption Mode:</span>
-                    <button 
-                        onClick={() => setSendMode('Classical')}
-                        className={`text-xs px-3 py-1 rounded-full border transition ${sendMode === 'Classical' ? 'bg-orange-500/20 border-orange-500 text-orange-400' : 'bg-transparent border-gray-600 text-gray-500 hover:border-gray-400'}`}
+                <div className="p-4 border-t border-gray-100 bg-white shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">Encryption mode</span>
+                    <button
+                      type="button"
+                      onClick={() => setSendMode('Classical')}
+                      className={`text-xs px-3 py-1.5 rounded-full border font-medium transition ${
+                        sendMode === 'Classical'
+                          ? 'border-amber-600 bg-amber-50 text-amber-900'
+                          : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
                     >
-                        Legacy System (Classical Key)
+                      Classical
                     </button>
-                    <button 
-                        onClick={() => setSendMode('PQC')}
-                        className={`text-xs px-3 py-1 rounded-full border transition ${sendMode === 'PQC' ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-transparent border-gray-600 text-gray-500 hover:border-gray-400'}`}
+                    <button
+                      type="button"
+                      onClick={() => setSendMode('PQC')}
+                      className={`text-xs px-3 py-1.5 rounded-full border font-medium transition ${
+                        sendMode === 'PQC'
+                          ? 'border-brand bg-brand/10 text-gray-900'
+                          : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
                     >
-                        Maximum Security (ML-KEM-768)
+                      ML-KEM-768
                     </button>
                   </div>
-                  <div className="flex space-x-2">
+                  <div className="flex gap-2">
                     <input
                       type="text"
                       value={newMessage}
                       onChange={(e) => setNewMessage(e.target.value)}
-                      onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                      placeholder="Type your message..."
-                      className="flex-1 px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg focus:ring-2 focus:ring-quantum-500 text-white"
+                      onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                      placeholder="Type your message…"
+                      className="flex-1 px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-brand focus:border-transparent outline-none"
                       disabled={sending}
                     />
                     <button
+                      type="button"
                       onClick={handleSendMessage}
                       disabled={!newMessage.trim() || sending}
-                      className="px-6 py-3 bg-quantum-600 hover:bg-quantum-500 disabled:bg-gray-700 rounded-lg flex items-center space-x-2"
+                      className="px-5 py-3 bg-brand hover:opacity-95 disabled:opacity-50 text-white rounded-xl flex items-center gap-2 font-semibold shrink-0"
                     >
-                      <Send className="h-4 w-4" />
-                      <span>Send</span>
+                      <Send className="h-4 w-4" strokeWidth={2} />
+                      Send
                     </button>
                   </div>
                 </div>
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-center text-gray-500">
-                <p>Select a user to start</p>
+              <div className="flex-1 flex flex-col items-center justify-center text-gray-500 p-8 bg-gray-50/50">
+                <Shield className="h-14 w-14 text-black/20 mb-3" strokeWidth={1.5} />
+                <p className="font-medium text-gray-600">Select a user to start chatting</p>
               </div>
             )}
-          </div>
+          </section>
         </div>
       </div>
     </div>

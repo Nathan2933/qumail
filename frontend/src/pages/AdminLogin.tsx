@@ -1,121 +1,119 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Shield, User, KeyRound, AlertCircle } from 'lucide-react'
+import BrandNav from '../components/BrandNav'
 
 export default function AdminLogin() {
-  const navigate = useNavigate();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate()
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
+    e.preventDefault()
+    setError('')
+    setLoading(true)
 
     try {
-      // Hardcoded admin check (since backend auth is being compiled)
       if (username === 'systemadmin' && password === 'Admin@QuMail2025!') {
-        // Store admin token
-        localStorage.setItem('admin_token', 'admin-access-granted');
-        
-        // Redirect to admin dashboard
-        navigate('/admin-dashboard');
+        localStorage.setItem('admin_token', 'admin-access-granted')
+        navigate('/admin-dashboard')
       } else {
-        throw new Error('Invalid admin credentials');
+        throw new Error('Invalid admin credentials')
       }
-    } catch (err: any) {
-      setError(err.message || 'Login failed');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-red-900 to-purple-900 flex items-center justify-center px-4">
-      <div className="max-w-md w-full">
-        {/* Logo/Title */}
-        <div className="text-center mb-8">
-          <div className="inline-block p-4 bg-red-600 bg-opacity-20 rounded-full mb-4">
-            <svg className="w-16 h-16 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <h1 className="text-4xl font-bold text-white mb-2">Admin Control Panel</h1>
-          <p className="text-gray-300">System Administrator Access</p>
-        </div>
+    <div className="min-h-screen flex flex-col">
+      <BrandNav variant="marketing" />
 
-        {/* Login Form */}
-        <div className="bg-gray-800 bg-opacity-50 backdrop-blur-lg rounded-xl p-8 shadow-2xl border border-gray-700">
-          {error && (
-            <div className="mb-6 p-4 bg-red-900 bg-opacity-50 border border-red-600 rounded-lg flex items-start">
-              <svg className="w-6 h-6 text-red-400 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+      <div className="flex-1 flex items-center justify-center px-4 py-10 bg-canvas">
+        <div className="w-full max-w-md">
+          <div className="bg-white rounded-2xl shadow-xl border border-black/5 p-8 sm:p-10">
+            <div className="flex items-center gap-3 mb-2">
+              <Shield className="h-10 w-10 text-black shrink-0" strokeWidth={1.75} />
               <div>
-                <h3 className="font-semibold text-red-200">Access Denied</h3>
-                <p className="text-red-300 text-sm mt-1">{error}</p>
+                <h1 className="text-2xl font-bold text-gray-900">Admin sign in</h1>
+                <p className="text-sm text-gray-600">Authorized personnel only</p>
               </div>
             </div>
-          )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-gray-300 mb-2 font-medium">Admin Username</label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 transition"
-                placeholder="Enter admin username"
-                required
-                autoComplete="username"
-              />
+            {error && (
+              <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-xl flex gap-3">
+                <AlertCircle className="h-5 w-5 text-black shrink-0 mt-0.5" strokeWidth={2} />
+                <div>
+                  <p className="font-medium text-gray-900 text-sm">Access denied</p>
+                  <p className="text-sm text-gray-600 mt-1">{error}</p>
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              <div>
+                <label className="block text-sm font-semibold text-gray-800 mb-2">Admin username</label>
+                <div className="relative">
+                  <User
+                    className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-black pointer-events-none"
+                    strokeWidth={2}
+                  />
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-brand outline-none"
+                    placeholder="Username"
+                    required
+                    autoComplete="username"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-gray-800 mb-2">Admin password</label>
+                <div className="relative">
+                  <KeyRound
+                    className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-black pointer-events-none"
+                    strokeWidth={2}
+                  />
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-brand outline-none"
+                    placeholder="Password"
+                    required
+                    autoComplete="current-password"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-brand hover:opacity-95 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition"
+              >
+                {loading ? 'Signing in…' : 'Enter control panel'}
+              </button>
+            </form>
+
+            <div className="mt-8 pt-6 border-t border-gray-100 text-center">
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="text-sm font-medium text-brand hover:underline"
+              >
+                ← Back to user login
+              </button>
             </div>
-
-            <div>
-              <label className="block text-gray-300 mb-2 font-medium">Admin Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 transition"
-                placeholder="Enter admin password"
-                required
-                autoComplete="current-password"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 text-white font-semibold rounded-lg transition shadow-lg"
-            >
-              {loading ? 'Authenticating...' : 'Access Control Panel'}
-            </button>
-          </form>
-
-          <div className="mt-6 pt-6 border-t border-gray-700 text-center">
-            <button
-              onClick={() => navigate('/login')}
-              className="text-gray-400 hover:text-white transition text-sm"
-            >
-              ← Back to User Login
-            </button>
           </div>
-        </div>
-
-        {/* Warning */}
-        <div className="mt-6 text-center">
-          <p className="text-sm text-gray-400 flex items-center justify-center">
-            <svg className="w-4 h-4 mr-2 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-            </svg>
-            Authorized personnel only
-          </p>
         </div>
       </div>
     </div>
-  );
+  )
 }
-

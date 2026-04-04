@@ -8,15 +8,19 @@ import Chat from './pages/Chat'
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import Simulator from './pages/Simulator'
+import About from './pages/About'
+import Contact from './pages/Contact'
 
 function App() {
   return (
     <Router>
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-quantum-900 to-purple-900">
+      <div className="min-h-screen bg-canvas">
         <Routes>
           {/* User Routes */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/" element={<Chat />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/messages" element={<Messages />} />

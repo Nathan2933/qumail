@@ -1,8 +1,15 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Shield, AlertTriangle, Cpu, FastForward, Lock, Unlock, ArrowLeft, Activity } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import BrandNav from '../components/BrandNav';
 
 export default function Simulator() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!localStorage.getItem('token')) navigate('/login', { replace: true });
+  }, [navigate]);
+
   const [isRunning, setIsRunning] = useState(false);
   const [qubits, setQubits] = useState(0);
   const [hasFinished, setHasFinished] = useState(false);
@@ -115,10 +122,11 @@ export default function Simulator() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-black text-white p-6 relative overflow-hidden">
-      {/* Background Grid Pattern */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none" 
-           style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
+    <div className="min-h-screen flex flex-col bg-canvas text-gray-900">
+      <BrandNav variant="app" />
+      <div className="flex-1 p-4 sm:p-6 relative overflow-hidden">
+      <div className="absolute inset-0 opacity-[0.07] pointer-events-none" 
+           style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.15) 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
 
       <div className="max-w-7xl mx-auto relative z-10">
         
@@ -312,6 +320,7 @@ export default function Simulator() {
              the math securing ML-KEM (Learning With Errors over lattices) offers no such computational shortcut, rendering it secure for durations far exceeding the lifespan of the known universe.
            </p>
         </div>
+      </div>
       </div>
     </div>
   );
