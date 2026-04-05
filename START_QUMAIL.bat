@@ -31,8 +31,21 @@ echo.
 echo ============================================
 echo   QuMail Started!
 echo.
-echo   Frontend: http://localhost:5173
-echo   Backend:  http://localhost:8081
+echo   ON THIS PC:
+echo     Frontend: http://localhost:5173
+echo     Backend:  http://localhost:8081
+echo.
+echo   OTHER PCs ON THE SAME WiFi/LAN:
+echo     1. On THIS PC run:  ipconfig
+echo        Find "IPv4 Address" (e.g. 192.168.1.50)
+echo     2. Allow Windows Firewall for TCP port 5173 (other PCs use the UI through
+echo        Vite; 8081 is only needed if you hit the API directly from another PC).
+echo     3. On the other PC open:  http://THAT_IP:5173
+echo        (API calls go through this PC's Vite proxy — no extra setup.)
+echo.
+echo   WORKFLOW: Run the app only on ONE machine as "server".
+echo     Register two users (this PC + another browser or another PC).
+echo     Use Chat and pick the other user to message.
 echo ============================================
 echo.
 echo Press any key to exit this window...

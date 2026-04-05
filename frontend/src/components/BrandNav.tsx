@@ -1,5 +1,12 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { LogOut } from 'lucide-react'
+import {
+  LogOut,
+  MessageCircle,
+  LayoutDashboard,
+  Inbox,
+  Shield,
+  Cpu,
+} from 'lucide-react'
 
 const shell = 'sticky top-0 z-50 bg-brand border-b border-black/10 shadow-sm'
 
@@ -14,8 +21,8 @@ function LogoMark() {
 }
 
 const linkBase = 'text-sm font-medium text-white/90 hover:text-white transition-colors'
-const navLinkActive = ({ isActive }: { isActive: boolean }) =>
-  `${linkBase} ${isActive ? 'text-white border-b-2 border-white pb-0.5' : ''}`
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `inline-flex items-center gap-1.5 ${linkBase} ${isActive ? 'text-white border-b-2 border-white pb-0.5' : ''}`
 
 const outlineBtn =
   'inline-flex items-center justify-center px-4 py-2 rounded-lg border border-white text-white text-sm font-medium hover:bg-white/10 transition-colors'
@@ -57,13 +64,13 @@ export default function BrandNav({ variant, userName }: Props) {
 
         {variant === 'marketing' && (
           <div className="hidden sm:flex items-center gap-5">
-            <NavLink to="/login" className={navLinkActive} end>
+            <NavLink to="/login" className={navLinkClass} end>
               Home
             </NavLink>
-            <NavLink to="/about" className={navLinkActive}>
+            <NavLink to="/about" className={navLinkClass}>
               About
             </NavLink>
-            <NavLink to="/contact" className={navLinkActive}>
+            <NavLink to="/contact" className={navLinkClass}>
               Contact
             </NavLink>
           </div>
@@ -71,19 +78,24 @@ export default function BrandNav({ variant, userName }: Props) {
 
         {variant === 'app' && (
           <div className="flex items-center gap-3 sm:gap-5 flex-wrap justify-end text-xs sm:text-sm max-w-[58%] sm:max-w-none">
-            <NavLink to="/" className={navLinkActive} end>
+            <NavLink to="/" className={navLinkClass} end>
+              <MessageCircle className="h-4 w-4 text-white shrink-0 opacity-90" strokeWidth={2} aria-hidden />
               Chat
             </NavLink>
-            <NavLink to="/dashboard" className={navLinkActive}>
+            <NavLink to="/dashboard" className={navLinkClass}>
+              <LayoutDashboard className="h-4 w-4 text-white shrink-0 opacity-90" strokeWidth={2} aria-hidden />
               Dashboard
             </NavLink>
-            <NavLink to="/messages" className={navLinkActive}>
+            <NavLink to="/messages" className={navLinkClass}>
+              <Inbox className="h-4 w-4 text-white shrink-0 opacity-90" strokeWidth={2} aria-hidden />
               Messages
             </NavLink>
-            <NavLink to="/security" className={navLinkActive}>
+            <NavLink to="/security" className={navLinkClass}>
+              <Shield className="h-4 w-4 text-white shrink-0 opacity-90" strokeWidth={2} aria-hidden />
               Security
             </NavLink>
-            <NavLink to="/simulator" className={navLinkActive}>
+            <NavLink to="/simulator" className={navLinkClass}>
+              <Cpu className="h-4 w-4 text-white shrink-0 opacity-90" strokeWidth={2} aria-hidden />
               Simulator
             </NavLink>
           </div>

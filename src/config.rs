@@ -21,8 +21,11 @@ impl Config {
             .trim()
             .to_string();
 
-        // Fixed backend port (matches START_QUMAIL.bat)
-        let port: u16 = 8081;
+        // Backend port (Docker / PaaS set PORT; local default matches START_QUMAIL.bat)
+        let port: u16 = env::var("PORT")
+            .ok()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(8081);
 
         // Fixed key rotation period (days)
         let key_rotation_days: u32 = 30;

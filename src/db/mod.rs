@@ -132,6 +132,13 @@ async fn initialize_database(pool: &SqlitePool) -> Result<()> {
     .execute(pool)
     .await;
 
+    // Remove legacy demo accounts (cascades messages/keypairs). Idempotent.
+    let _ = sqlx::query(
+        "DELETE FROM users WHERE lower(username) IN ('testdelete', 'admin')",
+    )
+    .execute(pool)
+    .await;
+
     Ok(())
 }
 

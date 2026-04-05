@@ -1,0 +1,37 @@
+# Production-style stack: SQLite backend + static frontend (Nginx → /api → backend)
+# Usage:
+#   set JWT_SECRET in .env or environment, then:
+#   docker compose -f docker-compose.prod.yml up --build -d
+#
+# App: http://localhost:8080  (map 80:80 on a VPS for users)
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: qumail-backend
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8080"
+      DATABASE_URL: sqlite:/data/qumail.db
+      JWT_SECRET: ${JWT_SECRET:-change-this-before-real-users}
+    volumes:
+      - qumail_sqlite:/data
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: qumail-frontend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  qumail_sqlite:
