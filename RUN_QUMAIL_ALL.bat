@@ -10,6 +10,10 @@ set "FRONTEND_URL=http://localhost:%FRONTEND_PORT%"
 set "BACKEND_EXE=%ROOT%\target\release\qumail.exe"
 set "BENCH_EXE=%ROOT%\target\release\benchmark.exe"
 set "FINAL_CSV=%ROOT%\benchmark_results_final.csv"
+rem Checks use 127.0.0.1: on some PCs "localhost" tries IPv6 first and the
+rem check times out even though the backend (IPv4) is up.
+set "HEALTH_URL=http://127.0.0.1:%BACKEND_PORT%/api/v1/health"
+set "BACKEND_STATE=free"
 
 :menu
 cls
@@ -61,7 +65,7 @@ if errorlevel 1 goto menu
 echo.
 echo Frontend: %FRONTEND_URL%
 echo Backend:  %BACKEND_URL%
-echo Health:   %BACKEND_URL%/api/health
+echo Health:   %HEALTH_URL%
 echo.
 pause
 goto menu
@@ -75,7 +79,7 @@ call :start_backend_window
 call :wait_backend
 if errorlevel 1 goto menu
 echo Backend: %BACKEND_URL%
-echo Health:  %BACKEND_URL%/api/health
+echo Health:  %HEALTH_URL%
 pause
 goto menu
 
@@ -212,25 +216,44 @@ if not "!NPM_ERR!"=="0" (
 exit /b 0
 
 :ensure_backend_release
-if exist "%BACKEND_EXE%" exit /b 0
-echo Release backend binary not found. Building cargo --release...
+rem Always build: cargo only recompiles what changed, and an old
+rem qumail.exe would not have the /api/v1 routes the frontend calls.
+call :check_backend_port
+if errorlevel 2 exit /b 1
+if "%BACKEND_STATE%"=="running" exit /b 0
+echo Building release backend (quick if nothing changed)...
 cargo build --release --bin qumail
 if errorlevel 1 (
+  echo.
   echo Failed to build target\release\qumail.exe
-  pause
-  exit /b 1
-)
-if not exist "%BACKEND_EXE%" (
-  echo Build reported success but %BACKEND_EXE% is missing.
+  echo If it says "Access is denied", an old QuMail Backend window is still
+  echo running. Close it and try again.
   pause
   exit /b 1
 )
 exit /b 0
 
+:check_backend_port
+rem Sets BACKEND_STATE to free or running. Exit 2 when something else holds the port.
+set "BACKEND_STATE=free"
+powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -Uri '%HEALTH_URL%' -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 1 } } catch {}; if (Get-NetTCPConnection -LocalPort %BACKEND_PORT% -State Listen -ErrorAction SilentlyContinue) { exit 2 }; exit 0"
+if errorlevel 2 (
+  echo.
+  echo Port %BACKEND_PORT% is in use, but not by the current QuMail backend.
+  echo This is usually an old "QuMail Backend" window. Close it and try again.
+  pause
+  exit /b 2
+)
+if errorlevel 1 (
+  set "BACKEND_STATE=running"
+  echo Backend is already running on port %BACKEND_PORT%.
+)
+exit /b 0
+
 :start_backend_window
-if not exist "%ROOT%\qumail.db" type nul > "%ROOT%\qumail.db"
+if "%BACKEND_STATE%"=="running" exit /b 0
 echo Starting backend on port %BACKEND_PORT%...
-start "QuMail Backend" cmd /k "cd /d "%ROOT%" && set DATABASE_URL=sqlite:qumail.db && set PORT=%BACKEND_PORT% && set HOST=0.0.0.0 && set KEY_ROTATION_DAYS=30 && "%BACKEND_EXE%""
+start "QuMail Backend" cmd /k "cd /d "%ROOT%" && set "DATABASE_URL=sqlite:qumail.db" && set "PORT=%BACKEND_PORT%" && set "HOST=0.0.0.0" && set "LOG_FORMAT=pretty" && "%BACKEND_EXE%""
 exit /b 0
 
 :start_frontend_window
@@ -239,10 +262,11 @@ start "QuMail Frontend" cmd /k "cd /d "%ROOT%\frontend" && npm run dev"
 exit /b 0
 
 :wait_backend
-echo Waiting for backend %BACKEND_URL%/api/health ...
-powershell -NoProfile -Command "for ($i=0; $i -lt 40; $i++) { try { $r = Invoke-WebRequest -UseBasicParsing -Uri '%BACKEND_URL%/api/health' -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 0 } } catch {} Start-Sleep -Seconds 1 }; exit 1"
+echo Waiting for backend %HEALTH_URL% ...
+powershell -NoProfile -Command "for ($i=0; $i -lt 60; $i++) { try { $r = Invoke-WebRequest -UseBasicParsing -Uri '%HEALTH_URL%' -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 0 } } catch {} Start-Sleep -Seconds 1 }; exit 1"
 if errorlevel 1 (
-  echo Backend failed to start or health check did not return 200.
+  echo Backend did not answer %HEALTH_URL% within 60 seconds.
+  echo Check the "QuMail Backend" window for the error.
   pause
   exit /b 1
 )
@@ -251,7 +275,7 @@ exit /b 0
 
 :wait_frontend
 echo Waiting for frontend %FRONTEND_URL% ...
-powershell -NoProfile -Command "for ($i=0; $i -lt 60; $i++) { try { $r = Invoke-WebRequest -UseBasicParsing -Uri '%FRONTEND_URL%' -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 0 } } catch {} Start-Sleep -Seconds 1 }; exit 1"
+powershell -NoProfile -Command "for ($i=0; $i -lt 60; $i++) { try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:%FRONTEND_PORT%' -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 0 } } catch {} Start-Sleep -Seconds 1 }; exit 1"
 if errorlevel 1 (
   echo Frontend failed to start on port %FRONTEND_PORT%.
   pause

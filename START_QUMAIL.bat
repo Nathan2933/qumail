@@ -15,13 +15,27 @@ if not exist qumail.db (
     type nul > qumail.db
 )
 
+REM Build first so an old qumail.exe is never used (quick if nothing changed)
+echo Building backend...
+cargo build --release --bin qumail
+if errorlevel 1 (
+    echo Build failed. If it says "Access is denied", close the old QuMail Backend window.
+    pause
+    exit /b 1
+)
+
 REM Start Backend (Port 8081)
 echo Starting Backend on port 8081...
-REM Use relative path - works on any PC regardless of drive/path
-start "QuMail Backend" cmd /k "cd /d %CD% && set DATABASE_URL=sqlite:qumail.db && set PORT=8081 && set HOST=0.0.0.0 && set KEY_ROTATION_DAYS=30 && target\release\qumail.exe"
+start "QuMail Backend" cmd /k "cd /d "%CD%" && set "DATABASE_URL=sqlite:qumail.db" && set "PORT=8081" && set "HOST=0.0.0.0" && set "LOG_FORMAT=pretty" && target\release\qumail.exe"
 
-REM Wait a moment
-timeout /t 3 /nobreak > nul
+REM Wait until the backend answers its health check
+echo Waiting for http://127.0.0.1:8081/api/v1/health ...
+powershell -NoProfile -Command "for ($i=0; $i -lt 60; $i++) { try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8081/api/v1/health' -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 0 } } catch {} Start-Sleep -Seconds 1 }; exit 1"
+if errorlevel 1 (
+    echo Backend did not answer. Check the "QuMail Backend" window.
+    pause
+    exit /b 1
+)
 
 REM Start Frontend
 echo Starting Frontend on port 5173...
