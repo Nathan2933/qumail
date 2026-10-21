@@ -4,6 +4,11 @@ version = "0.1.0"
 edition = "2021"
 authors = ["Your Name <you@example.com>"]
 description = "Quantum-Safe Messaging Platform with ML-KEM and ML-DSA"
+default-run = "qumail"
+
+[[bin]]
+name = "benchmark"
+path = "src/bin/benchmark.rs"
 
 [dependencies]
 # Web Framework

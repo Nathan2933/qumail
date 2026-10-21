@@ -6,6 +6,7 @@ import {
   Inbox,
   Shield,
   Cpu,
+  BarChart2,
 } from 'lucide-react'
 
 const shell = 'sticky top-0 z-50 bg-brand border-b border-black/10 shadow-sm'
@@ -97,6 +98,10 @@ export default function BrandNav({ variant, userName }: Props) {
             <NavLink to="/simulator" className={navLinkClass}>
               <Cpu className="h-4 w-4 text-white shrink-0 opacity-90" strokeWidth={2} aria-hidden />
               Simulator
+            </NavLink>
+            <NavLink to="/benchmarks" className={navLinkClass}>
+              <BarChart2 className="h-4 w-4 text-white shrink-0 opacity-90" strokeWidth={2} aria-hidden />
+              Benchmarks
             </NavLink>
           </div>
         )}

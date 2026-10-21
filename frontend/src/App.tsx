@@ -10,6 +10,7 @@ import AdminDashboard from './pages/AdminDashboard'
 import Simulator from './pages/Simulator'
 import About from './pages/About'
 import Contact from './pages/Contact'
+import Benchmarks from './pages/Benchmarks'
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
           <Route path="/messages" element={<Messages />} />
           <Route path="/security" element={<Security />} />
           <Route path="/simulator" element={<Simulator />} />
+          <Route path="/benchmarks" element={<Benchmarks />} />
           
           {/* Admin Routes */}
           <Route path="/admin-login" element={<AdminLogin />} />

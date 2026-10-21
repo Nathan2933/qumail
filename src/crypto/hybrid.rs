@@ -290,25 +290,44 @@ mod tests {
     fn test_hybrid_keypair_generation() {
         let hybrid = HybridCrypto::new().unwrap();
         let (public_key, secret_key) = hybrid.generate_hybrid_keypair().unwrap();
-        
-        assert!(public_key.pqc_kem.len() > 0);
-        assert!(public_key.classical_kem.len() > 0);
-        assert!(public_key.pqc_sig.len() > 0);
-        assert!(public_key.classical_sig.len() > 0);
+
+        assert!(!public_key.pqc_kem.is_empty());
+        assert!(!public_key.classical_kem.is_empty());
+        assert!(!public_key.pqc_sig.is_empty());
+        assert!(!public_key.classical_sig.is_empty());
+        assert!(!secret_key.pqc_kem.is_empty());
+        assert!(!secret_key.pqc_sig.is_empty());
+        assert!(!secret_key.classical_sig.is_empty());
     }
 
     #[test]
     fn test_hybrid_sign_verify() {
         let hybrid = HybridCrypto::new().unwrap();
         let (public_key, secret_key) = hybrid.generate_hybrid_keypair().unwrap();
-        
+
         let message = b"Quantum-safe hybrid message";
         let (pqc_sig, classical_sig) = hybrid.hybrid_sign(message, &secret_key).unwrap();
-        
+
         let status = hybrid.hybrid_verify(message, &pqc_sig, &classical_sig, &public_key).unwrap();
-        
+
+        assert!(status.mldsa_healthy);
+        assert!(status.ecdsa_healthy);
         assert!(status.hybrid_mode);
         assert_eq!(status.protection_level, "MAXIMUM (PQC + Classical)");
+    }
+
+    #[test]
+    fn test_hybrid_verify_rejects_wrong_message() {
+        let hybrid = HybridCrypto::new().unwrap();
+        let (public_key, secret_key) = hybrid.generate_hybrid_keypair().unwrap();
+        let (pqc_sig, classical_sig) = hybrid.hybrid_sign(b"original", &secret_key).unwrap();
+        let status = hybrid
+            .hybrid_verify(b"tampered", &pqc_sig, &classical_sig, &public_key)
+            .unwrap();
+        assert!(!status.mldsa_healthy);
+        assert!(!status.ecdsa_healthy);
+        assert!(!status.hybrid_mode);
+        assert_eq!(status.protection_level, "INVALID");
     }
 }
 

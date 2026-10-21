@@ -2,14 +2,10 @@ use actix_web::{web, App, HttpServer, middleware};
 use tracing::{info, Level};
 use tracing_subscriber;
 
-mod config;
-mod crypto;
-mod api;
-mod models;
-mod db;
-mod error;
-
-use config::Config;
+use qumail::api;
+use qumail::config::Config;
+use qumail::crypto;
+use qumail::db;
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {

@@ -170,9 +170,9 @@ async fn get_messages(
     pool: web::Data<SqlitePool>,
     user_id: web::Path<String>,
 ) -> Result<impl Responder> {
-    // Initialize hybrid crypto for decryption
-    let hybrid = HybridCrypto::new()?;
-    
+    // Receive path decrypts AES-256-GCM with the stored sender shared secret.
+    // It does not run hybrid decapsulation (classical ECDH receive is not an inverse of encapsulate).
+
     // Get messages for this user (both sent and received)
     let rows = sqlx::query(
         "SELECT m.id, m.sender_id, m.recipient_id, m.plaintext, m.ciphertext, m.nonce, m.shared_secret,
