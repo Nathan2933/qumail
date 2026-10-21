@@ -100,7 +100,7 @@ export default function Chat() {
     const uid = currentUser?.id
     if (!uid) return
     try {
-      const response = await fetch(`/api/messages/${uid}`)
+      const response = await fetch(`/api/v1/messages/${uid}`)
       if (response.ok) {
         const data = await response.json()
         setAllMessages(data)
@@ -196,7 +196,7 @@ export default function Chat() {
 
   const fetchUsers = async () => {
     try {
-      const response = await fetch('/api/users')
+      const response = await fetch('/api/v1/users')
       if (response.ok) {
         const data = await response.json()
         setUsers(data)
@@ -213,7 +213,7 @@ export default function Chat() {
     const taggedMessage = `[${sendMode}]${newMessage}`
 
     try {
-      const response = await fetch('/api/messages', {
+      const response = await fetch('/api/v1/messages', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -239,11 +239,11 @@ export default function Chat() {
           read: true,
         })
       } else {
-        console.error(data.message || 'Failed to send message')
+        console.error(data.error?.message || 'Failed to send message')
         addNotification({
           id: `err-${Date.now()}`,
           title: 'Send failed',
-          body: data.message || 'Could not send message',
+          body: data.error?.message || 'Could not send message',
         })
       }
     } catch (e) {

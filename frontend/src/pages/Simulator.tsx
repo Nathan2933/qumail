@@ -48,7 +48,7 @@ export default function Simulator() {
     let fetchedPqc = '';
 
     try {
-      const response = await fetch('/api/security/demo-keys');
+      const response = await fetch('/api/v1/security/demo-keys');
       if (response.ok) {
         const data = await response.json();
         fetchedClassical = data.classical_key;

@@ -34,7 +34,7 @@ export default function Benchmarks() {
   useEffect(() => {
     const fetchBenchmarks = async () => {
       try {
-        const response = await axios.get('http://localhost:8081/api/benchmarks')
+        const response = await axios.get('/api/v1/benchmarks')
         const csv = response.data
         const lines = csv.split('\n').filter((l: string) => l.trim().length > 0)
         if (lines.length > 1) {

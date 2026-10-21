@@ -16,7 +16,7 @@ export default function Login() {
     setError('')
 
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -31,7 +31,7 @@ export default function Login() {
         localStorage.setItem('user', JSON.stringify(data.user))
         navigate('/')
       } else {
-        setError(data.message || 'Invalid email or password')
+        setError(data.error?.message || 'Invalid email or password')
       }
     } catch (err) {
       console.error('Login error:', err)

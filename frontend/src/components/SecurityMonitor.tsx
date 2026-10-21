@@ -23,7 +23,7 @@ export default function SecurityMonitor() {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    fetch('/api/security/status')
+    fetch('/api/v1/security/status')
       .then((res) => res.json())
       .then((data) => {
         setStatus(data)

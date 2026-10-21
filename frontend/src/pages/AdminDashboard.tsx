@@ -81,7 +81,7 @@ export default function AdminDashboard() {
 
   const fetchStats = useCallback(async () => {
     try {
-      const response = await fetch('/api/admin/stats')
+      const response = await fetch('/api/v1/admin/stats')
       const data = await response.json()
       setStats(data)
     } catch (error) {
@@ -91,7 +91,7 @@ export default function AdminDashboard() {
 
   const fetchCurrentMode = useCallback(async () => {
     try {
-      const response = await fetch('/api/admin/crypto-mode')
+      const response = await fetch('/api/v1/admin/crypto-mode')
       const data = await response.json()
       setCurrentMode(data.current_mode)
       setSelectedMode(data.current_mode)
@@ -102,7 +102,7 @@ export default function AdminDashboard() {
 
   const fetchHistory = useCallback(async () => {
     try {
-      const response = await fetch('/api/admin/crypto-mode/history')
+      const response = await fetch('/api/v1/admin/crypto-mode/history')
       const data = await response.json()
       setHistory(data)
     } catch (error) {
@@ -129,7 +129,7 @@ export default function AdminDashboard() {
 
   const handleModeChange = async () => {
     try {
-      const response = await fetch('/api/admin/crypto-mode', {
+      const response = await fetch('/api/v1/admin/crypto-mode', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: selectedMode, reason: reason || 'Admin mode change' }),
@@ -137,7 +137,7 @@ export default function AdminDashboard() {
 
       if (!response.ok) {
         const err = await response.json()
-        throw new Error(err.error || 'Failed to change mode')
+        throw new Error(err.error?.message || 'Failed to change mode')
       }
 
       const data = await response.json()
@@ -159,7 +159,7 @@ export default function AdminDashboard() {
   const downloadSystemReport = async () => {
     try {
       const token = localStorage.getItem('admin_token')
-      const response = await fetch('/api/admin/system-report', {
+      const response = await fetch('/api/v1/admin/system-report', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       if (!response.ok) throw new Error(`Report failed (${response.status})`)
@@ -184,7 +184,7 @@ export default function AdminDashboard() {
     }
     setEncryptionTest('Checking current mode…')
     try {
-      const response = await fetch('/api/admin/crypto-mode')
+      const response = await fetch('/api/v1/admin/crypto-mode')
       const data = await response.json()
       const mode = data.current_mode
       const algorithms: Record<string, string> = {

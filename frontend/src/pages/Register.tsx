@@ -19,7 +19,7 @@ export default function Register() {
     setSuccess(false)
 
     try {
-      const response = await fetch('/api/auth/register', {
+      const response = await fetch('/api/v1/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -37,7 +37,7 @@ export default function Register() {
           navigate('/')
         }, 1500)
       } else {
-        setError(data.message || 'Registration failed. Please try again.')
+        setError(data.error?.message || 'Registration failed. Please try again.')
       }
     } catch (err) {
       console.error('Registration error:', err)
