@@ -6,6 +6,7 @@ use serde::{Serialize, Deserialize};
 
 use crate::error::{AppError, Result};
 use crate::crypto::{HybridCrypto, utils};
+use crate::manifest::{Manifest, ManifestBuilder};
 
 #[derive(Debug, Deserialize)]
 struct SendMessageRequest {
@@ -28,6 +29,8 @@ struct MessageResponse {
     created_at: String,
     status: String, // sent, delivered, read
     crypto_mode: String, // PostQuantum, Classical, or Hybrid
+    #[serde(skip_serializing_if = "Option::is_none")]
+    manifest: Option<Manifest>,
 }
 
 async fn send_message(
@@ -36,14 +39,22 @@ async fn send_message(
 ) -> Result<impl Responder> {
     // Get sender email from request (in production, extract from JWT)
     let sender_email = req.sender_email.as_ref()
-        .ok_or_else(|| AppError::Auth("Sender email required".to_string()))?;
+        .ok_or_else(|| AppError::coded(
+            actix_web::http::StatusCode::BAD_REQUEST,
+            "MISSING_FIELD",
+            "sender_email is required",
+        ).with_details(serde_json::json!({ "field": "sender_email" })))?;
     
     // Get sender ID
     let sender_row = sqlx::query("SELECT id, username FROM users WHERE email = ?")
         .bind(sender_email)
         .fetch_optional(pool.get_ref())
         .await?
-        .ok_or_else(|| AppError::Auth("Sender not found".to_string()))?;
+        .ok_or_else(|| AppError::coded(
+            actix_web::http::StatusCode::NOT_FOUND,
+            "SENDER_NOT_FOUND",
+            "Sender not found",
+        ))?;
     
     let sender_id: String = sender_row.get(0);
     let sender_username: String = sender_row.get(1);
@@ -53,7 +64,11 @@ async fn send_message(
         .bind(&req.recipient_email)
         .fetch_optional(pool.get_ref())
         .await?
-        .ok_or_else(|| AppError::NotFound("Recipient not found".to_string()))?;
+        .ok_or_else(|| AppError::coded(
+            actix_web::http::StatusCode::NOT_FOUND,
+            "RECIPIENT_NOT_FOUND",
+            "Recipient not found",
+        ))?;
     
     let recipient_id: String = recipient_row.get(0);
     let recipient_username: String = recipient_row.get(1);
@@ -67,6 +82,10 @@ async fn send_message(
         .and_then(|row| row.get::<Option<String>, _>(0))
         .unwrap_or_else(|| "Hybrid".to_string());
     
+    let mut manifest = ManifestBuilder::new(&crypto_mode)
+        .settings(serde_json::json!({ "time_locked": req.time_lock.is_some() }));
+    manifest.warn("A plaintext copy is kept server-side so the sender can read their own sent messages.");
+
     // Initialize hybrid crypto
     let hybrid = HybridCrypto::new()?;
     
@@ -89,13 +108,18 @@ async fn send_message(
     };
     
     // Encrypt message with hybrid KEM
+    let t = std::time::Instant::now();
     let encapsulation = hybrid.encapsulate(&recipient_public_key)?;
+    manifest.timing("hybrid_encapsulate", t.elapsed().as_secs_f64() * 1000.0);
     
     // Encrypt actual message with AES using the shared secret
+    let t = std::time::Instant::now();
     let (ciphertext, nonce) = utils::encrypt_aes_gcm(
         req.message.as_bytes(),
         &encapsulation.combined_secret
     )?;
+    manifest.timing("aes_gcm_encrypt", t.elapsed().as_secs_f64() * 1000.0);
+    manifest.bytes(req.message.len() as u64, ciphertext.len() as u64);
     
     // Get sender's signing keys
     let sender_keys_row = sqlx::query(
@@ -116,16 +140,14 @@ async fn send_message(
     };
     
     // Sign the ciphertext with hybrid signatures
+    let t = std::time::Instant::now();
     let (pqc_sig, classical_sig) = hybrid.hybrid_sign(&ciphertext, &sender_secret_key)?;
+    manifest.timing("hybrid_sign", t.elapsed().as_secs_f64() * 1000.0);
     
     // Create message record
     let message_id = Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
     
-    // Add crypto_mode column if it doesn't exist (will be ignored if exists)
-    let _ = sqlx::query("ALTER TABLE messages ADD COLUMN crypto_mode TEXT DEFAULT 'Hybrid'")
-        .execute(pool.get_ref())
-        .await; // Ignore errors if column already exists
     
     sqlx::query(
         "INSERT INTO messages (id, sender_id, recipient_id, plaintext, ciphertext, nonce, shared_secret,
@@ -163,6 +185,7 @@ async fn send_message(
         created_at: now,
         status: "sent".to_string(),
         crypto_mode: crypto_mode.clone(),
+        manifest: Some(manifest.build()),
     }))
 }
 
@@ -255,6 +278,7 @@ async fn get_messages(
             created_at,
             status: status.to_string(),
             crypto_mode,
+            manifest: None,
         });
     }
     

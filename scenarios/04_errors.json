@@ -1,0 +1,14 @@
+{
+  "name": "Errors come back with one shape and stable codes",
+  "steps": [
+    { "name": "unknown route", "method": "GET", "path": "/api/v1/nope", "expect_status": 404, "expect_error_code": "ROUTE_NOT_FOUND" },
+    { "name": "bad JSON", "method": "POST", "path": "/api/v1/auth/login", "body": { "email": 5 },
+      "expect_status": 400, "expect_error_code": "INVALID_JSON" },
+    { "name": "unknown recipient", "method": "POST", "path": "/api/v1/messages",
+      "body": { "sender_email": "nobody-${run_id}@example.test", "recipient_email": "x@example.test", "message": "hi" },
+      "expect_status": 404, "expect_error_code": "SENDER_NOT_FOUND" },
+    { "name": "too many iterations", "method": "POST", "path": "/api/v1/jobs/benchmark", "body": { "iterations": 100000000 },
+      "expect_status": 400, "expect_error_code": "INVALID_ITERATIONS" },
+    { "name": "missing job", "method": "GET", "path": "/api/v1/jobs/does-not-exist", "expect_status": 404, "expect_error_code": "JOB_NOT_FOUND" }
+  ]
+}

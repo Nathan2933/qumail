@@ -1,0 +1,8 @@
+{
+  "name": "Benchmark job runs and its result files download",
+  "steps": [
+    { "name": "start benchmark", "method": "POST", "path": "/api/v1/jobs/benchmark",
+      "body": { "iterations": 3, "payload_bytes": 512, "seed": 42 },
+      "expect_status": 202, "wait_for_job": true, "expect_job_status": "succeeded", "download_files": true }
+  ]
+}

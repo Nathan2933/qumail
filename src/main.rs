@@ -1,68 +1,61 @@
-use actix_web::{web, App, HttpServer, middleware};
-use tracing::{info, Level};
-use tracing_subscriber;
+use actix_web::HttpServer;
+use tracing::{info, warn};
+use tracing_subscriber::EnvFilter;
 
-use qumail::api;
 use qumail::config::Config;
 use qumail::crypto;
-use qumail::db;
+use qumail::{build_app, AppState};
+
+fn init_logging(format: &str) {
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    if format == "pretty" {
+        tracing_subscriber::fmt().with_env_filter(filter).init();
+    } else {
+        // One JSON object per line: timestamp, level, message, and the
+        // request/job span fields (correlation_id, job_id).
+        tracing_subscriber::fmt()
+            .json()
+            .with_env_filter(filter)
+            .with_current_span(true)
+            .with_span_list(false)
+            .flatten_event(true)
+            .init();
+    }
+}
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    // Initialize logging
-    tracing_subscriber::fmt()
-        .with_max_level(Level::INFO)
-        .init();
-
-    // Load configuration
     dotenv::dotenv().ok();
-    let config = Config::from_env().expect("Failed to load configuration");
+    let config = Config::from_env().unwrap_or_else(|e| {
+        eprintln!("Invalid configuration: {}", e);
+        std::process::exit(2);
+    });
+    init_logging(&config.log_format);
 
-    info!("🚀 Starting QuMail - Quantum-Safe Messaging Platform");
-    info!("📍 Server binding to {}:{}", config.host, config.port);
-    
-    // Initialize database pool
-    let db_pool = db::create_pool(&config.database_url)
-        .await
-        .expect("Failed to create database pool");
+    info!(host = %config.host, port = config.port, "starting QuMail");
+    for (name, value) in [
+        ("JWT_SECRET", &config.jwt_secret),
+        ("ADMIN_JWT_SECRET", &config.admin_jwt_secret),
+        ("LINK_SIGNING_SECRET", &config.link_signing_secret),
+        ("CALLBACK_SIGNING_SECRET", &config.callback_signing_secret),
+    ] {
+        if value.contains("change-in-production") {
+            warn!(setting = name, "using the development default; set it before real use");
+        }
+    }
 
-    info!("✅ Database connection established");
-    info!("🔐 Initializing Post-Quantum Cryptography modules...");
-    
-    // Test PQC initialization
+    let state = AppState::init(config.clone()).await.unwrap_or_else(|e| {
+        eprintln!("Startup failed: {}", e);
+        std::process::exit(1);
+    });
+    info!("database ready");
+
     crypto::mlkem::test_availability();
     crypto::mldsa::test_availability();
-    
-    info!("✅ ML-KEM and ML-DSA ready");
 
     let bind_addr = format!("{}:{}", config.host, config.port);
-    let config_data = web::Data::new(config.clone());
-    
-    // Start HTTP server
-    HttpServer::new(move || {
-        // Configure CORS - Allow all origins for network access
-        // In production, restrict this to specific domains
-        let cors = actix_cors::Cors::default()
-            .allow_any_origin()
-            .allowed_methods(vec!["GET", "POST", "PUT", "DELETE", "OPTIONS"])
-            .allowed_headers(vec![
-                actix_web::http::header::AUTHORIZATION,
-                actix_web::http::header::ACCEPT,
-                actix_web::http::header::CONTENT_TYPE,
-            ])
-            .supports_credentials()
-            .max_age(3600);
-
-        App::new()
-            .app_data(web::Data::new(db_pool.clone()))
-            .app_data(config_data.clone())
-            .wrap(cors)
-            .wrap(middleware::Logger::default())
-            .wrap(middleware::Compress::default())
-            .configure(api::configure_routes)
-    })
-    .bind(&bind_addr)?
-    .run()
-    .await
+    HttpServer::new(move || build_app(state.clone()))
+        .bind(&bind_addr)?
+        .run()
+        .await
 }
-

@@ -2,7 +2,6 @@
 /target/
 **/*.rs.bk
 *.pdb
-Cargo.lock
 
 # Node.js / Frontend
 node_modules/
@@ -42,3 +41,7 @@ desktop.ini
 *.dll
 *.so
 *.dylib
+
+# Runtime output
+storage/
+results/

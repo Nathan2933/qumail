@@ -1,0 +1,17 @@
+{
+  "name": "A file is uploaded, encrypted for a recipient and signed",
+  "steps": [
+    { "name": "register sender", "method": "POST", "path": "/api/v1/auth/register",
+      "body": { "username": "carol-${run_id}", "email": "carol-${run_id}@example.test", "password": "pw-carol" },
+      "expect_status": 201 },
+    { "name": "register recipient", "method": "POST", "path": "/api/v1/auth/register",
+      "body": { "username": "dave-${run_id}", "email": "dave-${run_id}@example.test", "password": "pw-dave" },
+      "expect_status": 201 },
+    { "name": "upload and encrypt", "method": "POST", "path": "/api/v1/jobs/encrypt-file",
+      "multipart": {
+        "fields": { "recipient_email": "dave-${run_id}@example.test", "sender_email": "carol-${run_id}@example.test" },
+        "file": { "name": "notes.txt", "content": "meeting moved to 3pm (run ${run_id})" }
+      },
+      "expect_status": 202, "wait_for_job": true, "expect_job_status": "succeeded", "download_files": true }
+  ]
+}

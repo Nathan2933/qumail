@@ -10,11 +10,17 @@ default-run = "qumail"
 name = "benchmark"
 path = "src/bin/benchmark.rs"
 
+[[bin]]
+name = "qumail-cli"
+path = "src/bin/qumail-cli.rs"
+
 [dependencies]
 # Web Framework
 actix-web = "4.4"
 actix-cors = "0.7"
 actix-ws = "0.2"
+actix-multipart = "0.7"
+futures-util = "0.3"
 tokio = { version = "1.35", features = ["full"] }
 
 # Post-Quantum Cryptography
@@ -47,8 +53,12 @@ anyhow = "1.0"
 
 # Logging & Monitoring
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 prometheus = "0.13"
+
+# HTTP client (job callbacks, file_url downloads, batch runner)
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
+clap = { version = "4.5", features = ["derive", "env"] }
 
 # Configuration
 dotenv = "0.15"
@@ -64,6 +74,7 @@ jsonwebtoken = "9.2"
 
 [dev-dependencies]
 tokio-test = "0.4"
+tempfile = "3"
 
 [profile.release]
 opt-level = 3

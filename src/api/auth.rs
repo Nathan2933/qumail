@@ -20,9 +20,9 @@ struct Claims {
     exp: i64,     // expiration time
 }
 
-fn generate_jwt(user_id: &Uuid, email: &str, secret: &str) -> Result<String> {
+fn generate_jwt(user_id: &Uuid, email: &str, secret: &str, ttl_hours: i64) -> Result<String> {
     let expiration = Utc::now()
-        .checked_add_signed(Duration::hours(24))
+        .checked_add_signed(Duration::hours(ttl_hours))
         .ok_or(AppError::Internal)?
         .timestamp();
 
@@ -46,6 +46,14 @@ async fn register(
     config: web::Data<Config>,
     req: web::Json<CreateUserRequest>
 ) -> Result<impl Responder> {
+    if req.username.trim().is_empty() || req.email.trim().is_empty() || req.password.is_empty() {
+        return Err(AppError::coded(
+            actix_web::http::StatusCode::BAD_REQUEST,
+            "MISSING_FIELD",
+            "username, email and password are required",
+        ));
+    }
+
     // Hash password
     let salt = SaltString::generate(&mut OsRng);
     let argon2 = Argon2::default();
@@ -89,7 +97,7 @@ async fn register(
     // Store keys
     let key_id = Uuid::new_v4();
     let key_id_str = key_id.to_string();
-    let expires_at = now + chrono::Duration::days(30);
+    let expires_at = now + chrono::Duration::days(config.key_rotation_days as i64);
     let expires_at_str = expires_at.to_rfc3339();
 
     sqlx::query(
@@ -115,7 +123,7 @@ async fn register(
     .await?;
 
     // Generate JWT token
-    let token = generate_jwt(&user.id, &user.email, &config.jwt_secret)?;
+    let token = generate_jwt(&user.id, &user.email, &config.jwt_secret, config.jwt_ttl_hours)?;
 
     Ok(HttpResponse::Created().json(AuthResponse {
         token,
@@ -160,7 +168,7 @@ async fn login(
         .map_err(|_| AppError::Auth("Invalid credentials".to_string()))?;
 
     // Generate JWT token
-    let token = generate_jwt(&user.id, &user.email, &config.jwt_secret)?;
+    let token = generate_jwt(&user.id, &user.email, &config.jwt_secret, config.jwt_ttl_hours)?;
 
     Ok(HttpResponse::Ok().json(AuthResponse {
         token,

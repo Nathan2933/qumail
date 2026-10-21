@@ -1,0 +1,19 @@
+{
+  "name": "Two users register and exchange a message",
+  "steps": [
+    { "name": "register alice", "method": "POST", "path": "/api/v1/auth/register",
+      "body": { "username": "alice-${run_id}", "email": "alice-${run_id}@example.test", "password": "correct horse" },
+      "expect_status": 201, "save": { "alice_id": "/user/id" } },
+    { "name": "register bob", "method": "POST", "path": "/api/v1/auth/register",
+      "body": { "username": "bob-${run_id}", "email": "bob-${run_id}@example.test", "password": "battery staple" },
+      "expect_status": 201, "save": { "bob_id": "/user/id" } },
+    { "name": "alice logs in", "method": "POST", "path": "/api/v1/auth/login",
+      "body": { "email": "alice-${run_id}@example.test", "password": "correct horse" },
+      "expect_status": 200 },
+    { "name": "alice sends bob a message", "method": "POST", "path": "/api/v1/messages",
+      "body": { "sender_email": "alice-${run_id}@example.test", "recipient_email": "bob-${run_id}@example.test", "message": "hello from the batch runner" },
+      "expect_status": 201, "save": { "pqc_library": "/manifest/providers/0/library" } },
+    { "name": "bob reads his inbox", "method": "GET", "path": "/api/v1/messages/${bob_id}",
+      "expect_status": 200, "save": { "first_message": "/0/message" } }
+  ]
+}

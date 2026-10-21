@@ -1,0 +1,14 @@
+{
+  "name": "A retried POST with the same Idempotency-Key is replayed, not repeated",
+  "steps": [
+    { "name": "register", "method": "POST", "path": "/api/v1/auth/register", "idempotency_key": "signup-${run_id}",
+      "body": { "username": "erin-${run_id}", "email": "erin-${run_id}@example.test", "password": "pw-erin" },
+      "expect_status": 201 },
+    { "name": "same request again", "method": "POST", "path": "/api/v1/auth/register", "idempotency_key": "signup-${run_id}",
+      "body": { "username": "erin-${run_id}", "email": "erin-${run_id}@example.test", "password": "pw-erin" },
+      "expect_status": 201, "expect_replayed": true },
+    { "name": "same key, different request", "method": "POST", "path": "/api/v1/auth/register", "idempotency_key": "signup-${run_id}",
+      "body": { "username": "frank-${run_id}", "email": "frank-${run_id}@example.test", "password": "pw-frank" },
+      "expect_status": 409, "expect_error_code": "IDEMPOTENCY_KEY_REUSED" }
+  ]
+}

@@ -1,7 +1,8 @@
 /*!
  * Separate Admin Authentication System
  * 
- * Admin credentials are hardcoded and separate from regular users
+ * Admin credentials come from ADMIN_USERNAME / ADMIN_PASSWORD and are
+ * separate from regular users. Tokens are signed with ADMIN_JWT_SECRET.
  */
 
 use actix_web::{web, HttpResponse, Responder};
@@ -9,11 +10,8 @@ use serde::{Serialize, Deserialize};
 use chrono::{Utc, Duration};
 use jsonwebtoken::{encode, Header, EncodingKey};
 
+use crate::config::Config;
 use crate::error::{AppError, Result};
-
-// Hardcoded admin credentials (separate from regular users)
-const ADMIN_USERNAME: &str = "systemadmin";
-const ADMIN_PASSWORD: &str = "Admin@QuMail2025!";
 
 #[derive(Debug, Deserialize)]
 struct AdminLoginRequest {
@@ -36,17 +34,18 @@ struct AdminClaims {
 
 /// Admin login endpoint (separate from regular user login)
 async fn admin_login(
+    config: web::Data<Config>,
     req: web::Json<AdminLoginRequest>,
 ) -> Result<impl Responder> {
     // Verify admin credentials
-    if req.username != ADMIN_USERNAME || req.password != ADMIN_PASSWORD {
+    if req.username != config.admin_username || req.password != config.admin_password {
         return Err(AppError::Auth("Invalid admin credentials".to_string()));
     }
 
     // Generate admin JWT token
     let expiration = Utc::now()
-        .checked_add_signed(Duration::hours(24))
-        .expect("valid timestamp")
+        .checked_add_signed(Duration::hours(config.jwt_ttl_hours))
+        .ok_or(AppError::Internal)?
         .timestamp();
 
     let claims = AdminClaims {
@@ -58,7 +57,7 @@ async fn admin_login(
     let token = encode(
         &Header::default(),
         &claims,
-        &EncodingKey::from_secret("your-secret-key".as_ref())
+        &EncodingKey::from_secret(config.admin_jwt_secret.as_ref())
     ).map_err(|e| AppError::Auth(format!("Token generation failed: {}", e)))?;
 
     Ok(HttpResponse::Ok().json(AdminLoginResponse {
@@ -68,9 +67,9 @@ async fn admin_login(
 }
 
 /// Get admin info
-async fn admin_info() -> Result<impl Responder> {
+async fn admin_info(config: web::Data<Config>) -> Result<impl Responder> {
     Ok(HttpResponse::Ok().json(serde_json::json!({
-        "username": ADMIN_USERNAME,
+        "username": config.admin_username,
         "role": "system_admin",
         "permissions": [
             "manage_crypto_mode",

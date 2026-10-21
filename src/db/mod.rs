@@ -1,10 +1,18 @@
-use sqlx::{SqlitePool, sqlite::SqlitePoolOptions};
+use std::str::FromStr;
+use std::time::Duration;
+
+use sqlx::{SqlitePool, sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions}};
 use crate::error::Result;
 
-pub async fn create_pool(database_url: &str) -> Result<SqlitePool> {
+pub async fn create_pool(database_url: &str, max_connections: u32) -> Result<SqlitePool> {
+    let options = SqliteConnectOptions::from_str(database_url)?
+        .create_if_missing(true)
+        .journal_mode(SqliteJournalMode::Wal)
+        .busy_timeout(Duration::from_secs(5))
+        .foreign_keys(true);
     let pool = SqlitePoolOptions::new()
-        .max_connections(5)
-        .connect(database_url)
+        .max_connections(max_connections.max(1))
+        .connect_with(options)
         .await?;
     
     // Initialize database schema
@@ -131,6 +139,52 @@ async fn initialize_database(pool: &SqlitePool) -> Result<()> {
     )
     .execute(pool)
     .await;
+
+    // Background jobs (benchmark runs, file encryption)
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS jobs (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            status TEXT NOT NULL,
+            progress INTEGER NOT NULL DEFAULT 0,
+            request TEXT NOT NULL,
+            result TEXT,
+            error TEXT,
+            callback_url TEXT,
+            correlation_id TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            started_at TEXT,
+            finished_at TEXT
+        )
+        "#
+    )
+    .execute(pool)
+    .await?;
+
+    // Stored responses for Idempotency-Key replays
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS idempotency_keys (
+            key TEXT PRIMARY KEY,
+            fingerprint TEXT NOT NULL,
+            state TEXT NOT NULL,
+            status_code INTEGER,
+            content_type TEXT,
+            location TEXT,
+            body BLOB,
+            created_at TEXT NOT NULL
+        )
+        "#
+    )
+    .execute(pool)
+    .await?;
+
+    // Messages always carried a crypto_mode label; create it up front
+    let _ = sqlx::query("ALTER TABLE messages ADD COLUMN crypto_mode TEXT DEFAULT 'Hybrid'")
+        .execute(pool)
+        .await; // Ignore error if column already exists
 
     // Remove legacy demo accounts (cascades messages/keypairs). Idempotent.
     let _ = sqlx::query(
