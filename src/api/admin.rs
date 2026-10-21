@@ -182,6 +182,52 @@ async fn get_system_stats(
     })))
 }
 
+/// Everything an admin may want in one download: counts, crypto mode,
+/// recent mode changes, job totals and the crypto libraries in use.
+async fn get_system_report(
+    pool: web::Data<SqlitePool>,
+) -> Result<impl Responder> {
+    let count = |sql: &'static str| {
+        let pool = pool.clone();
+        async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(pool.get_ref()).await.unwrap_or(0) }
+    };
+    let jobs = sqlx::query("SELECT status, COUNT(*) FROM jobs GROUP BY status")
+        .fetch_all(pool.get_ref())
+        .await?
+        .into_iter()
+        .map(|r| (r.get::<String, _>(0), serde_json::json!(r.get::<i64, _>(1))))
+        .collect::<serde_json::Map<_, _>>();
+    let history = sqlx::query(
+        "SELECT previous_mode, new_mode, changed_by, changed_at, reason
+         FROM crypto_mode_audit ORDER BY changed_at DESC LIMIT 20"
+    )
+    .fetch_all(pool.get_ref())
+    .await?
+    .into_iter()
+    .map(|r| serde_json::json!({
+        "previous_mode": r.get::<String, _>(0),
+        "new_mode": r.get::<String, _>(1),
+        "changed_by": r.get::<String, _>(2),
+        "changed_at": r.get::<String, _>(3),
+        "reason": r.get::<Option<String>, _>(4),
+    }))
+    .collect::<Vec<_>>();
+
+    Ok(HttpResponse::Ok().json(serde_json::json!({
+        "generated_at": Utc::now().to_rfc3339(),
+        "engine": { "name": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION") },
+        "crypto_mode": crate::jobs::current_crypto_mode(pool.get_ref()).await,
+        "counts": {
+            "users": count("SELECT COUNT(*) FROM users").await,
+            "messages": count("SELECT COUNT(*) FROM messages").await,
+            "active_keypairs": count("SELECT COUNT(*) FROM keypairs WHERE is_active = 1").await,
+        },
+        "jobs": jobs,
+        "crypto_mode_history": history,
+        "providers": crate::manifest::providers(),
+    })))
+}
+
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/admin")
@@ -189,6 +235,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/crypto-mode", web::post().to(set_crypto_mode))
             .route("/crypto-mode/history", web::get().to(get_crypto_mode_history))
             .route("/stats", web::get().to(get_system_stats))
+            .route("/system-report", web::get().to(get_system_report))
     );
 }
 

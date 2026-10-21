@@ -93,7 +93,6 @@ export default function Benchmarks() {
     median_us: parseFloat(d.median_us)
   }))
 
-  const hybridData = data.filter(d => d.algorithm === 'Hybrid')
 
   // Prepare Key Exchange Chart Data
   const kxChartData = [
