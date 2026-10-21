@@ -1,0 +1,70 @@
+# Development / test stack.
+#
+#   docker compose up --build        API on http://localhost:8080
+#   docker compose run --rm test     all tests, including the live end-to-end run
+#   docker compose run --rm batch    qumail-cli batch run over scenarios/ -> ./results
+#
+# Settings come from the environment (see .env.example); the defaults below
+# need no keys or accounts.
+
+x-env: &env
+  HOST: 0.0.0.0
+  PORT: "8080"
+  # Unset: links use the host each client called (localhost:8080 from your
+  # machine, api:8080 from the test containers). Links inside job callbacks
+  # use http://localhost:8080.
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+  DATABASE_URL: sqlite:/data/qumail.db
+  STORAGE_DIR: /data/storage
+  JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+  ADMIN_USERNAME: ${ADMIN_USERNAME:-systemadmin}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@QuMail2025!}
+  ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:-dev-admin-secret-change-in-production}
+  LINK_SIGNING_SECRET: ${LINK_SIGNING_SECRET:-dev-link-secret-change-in-production}
+  CALLBACK_SIGNING_SECRET: ${CALLBACK_SIGNING_SECRET:-dev-callback-secret-change-in-production}
+  MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-2}
+  LOG_FORMAT: ${LOG_FORMAT:-json}
+  RUST_LOG: ${RUST_LOG:-info}
+
+services:
+  api:
+    build:
+      context: .
+      target: runtime
+    environment: *env
+    ports:
+      - "${API_PORT:-8080}:8080"
+    volumes:
+      - qumail_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  test:
+    build:
+      context: .
+      target: test
+    environment:
+      QUMAIL_LIVE_API: http://api:8080
+      LOG_FORMAT: pretty
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles: ["test"]
+
+  batch:
+    build:
+      context: .
+      target: runtime
+    command: ["qumail-cli", "batch", "run", "/usr/share/qumail/scenarios", "--api", "http://api:8080", "--out", "/results"]
+    volumes:
+      - ./results:/results
+    depends_on:
+      api:
+        condition: service_healthy
+    profiles: ["test"]
+
+volumes:
+  qumail_data:
