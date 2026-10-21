@@ -510,3 +510,56 @@ fn failed_steps(out: &std::path::Path) -> String {
     }
     report
 }
+
+#[actix_web::test]
+async fn p11_inspect_trace_and_tamper() {
+    let srv = start().await;
+    srv.register("ivy").await;
+    srv.register("jon").await;
+    let (_, msg) = srv
+        .post("/api/v1/messages", json!({ "sender_email": "ivy@example.test", "recipient_email": "jon@example.test", "message": "inspect me" }))
+        .await;
+    let id = msg["id"].as_str().unwrap();
+
+    let (s, trace) = srv.get(&format!("/api/v1/messages/{}/trace", id)).await;
+    assert_eq!(s, 200, "{}", trace);
+    let keys: Vec<&str> = trace["steps"].as_array().unwrap().iter().map(|s| s["key"].as_str().unwrap()).collect();
+    assert_eq!(keys, ["plaintext", "ml_kem", "ecdh", "combine", "aes", "sign", "verify", "decrypt"]);
+    assert_eq!(trace["checks"]["decrypt_ok"], true);
+    assert_eq!(trace["checks"]["ml_dsa_ok"], true);
+    assert_eq!(trace["checks"]["ecdsa_ok"], true);
+    assert!(trace["steps"][1]["ms"].is_number(), "send-time timing is stored");
+    assert!(trace["manifest"]["providers"].is_array());
+
+    let tamper_path = format!("/api/v1/messages/{}/tamper", id);
+    let tamper = |target: &'static str| srv.post(&tamper_path, json!({ "target": target }));
+    let (s, t) = tamper("ciphertext").await;
+    assert_eq!(s, 200, "{}", t);
+    assert_eq!(t["original"]["decrypt_ok"], true);
+    assert_eq!(t["tampered"]["decrypt_ok"], false);
+    assert_eq!(t["tampered"]["ml_dsa_ok"], false);
+    assert_eq!(t["tampered"]["ecdsa_ok"], false);
+    assert_ne!(t["flipped"]["before"], t["flipped"]["after"]);
+
+    let (_, t) = tamper("ml_dsa_signature").await;
+    assert_eq!((t["tampered"]["ml_dsa_ok"].clone(), t["tampered"]["ecdsa_ok"].clone()), (json!(false), json!(true)));
+    assert_eq!(t["tampered"]["protection_level"], "CLASSICAL ONLY");
+    let (_, t) = tamper("ecdsa_signature").await;
+    assert_eq!((t["tampered"]["ml_dsa_ok"].clone(), t["tampered"]["ecdsa_ok"].clone()), (json!(true), json!(false)));
+
+    // The stored message is untouched.
+    let (_, again) = srv.get(&format!("/api/v1/messages/{}/trace", id)).await;
+    assert_eq!(again["checks"]["decrypt_ok"], true);
+    assert_eq!(again["checks"]["ml_dsa_ok"], true);
+
+    let (s, b) = tamper("nonsense").await;
+    assert_eq!(s, 400);
+    assert_error_shape(&b, "INVALID_TAMPER_TARGET");
+    let (s, b) = srv.get("/api/v1/messages/nope/trace").await;
+    assert_eq!(s, 404);
+    assert_error_shape(&b, "MESSAGE_NOT_FOUND");
+
+    let (s, report) = srv.get("/api/v1/admin/system-report").await;
+    assert_eq!(s, 200);
+    assert_eq!(report["counts"]["messages"], 1);
+}

@@ -147,13 +147,13 @@ async fn send_message(
     // Create message record
     let message_id = Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
-    
-    
+    let manifest = manifest.build();
+
     sqlx::query(
         "INSERT INTO messages (id, sender_id, recipient_id, plaintext, ciphertext, nonce, shared_secret,
          pqc_signature, classical_signature, pqc_ciphertext, classical_ephemeral_public,
-         is_time_locked, unlock_time, created_at, crypto_mode)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+         is_time_locked, unlock_time, created_at, crypto_mode, manifest)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )
     .bind(&message_id)
     .bind(&sender_id)
@@ -170,6 +170,7 @@ async fn send_message(
     .bind(&req.time_lock)
     .bind(&now)
     .bind(&crypto_mode) // Store which crypto mode was used
+    .bind(serde_json::to_string(&manifest).ok()) // Shown again by the Inspect view
     .execute(pool.get_ref())
     .await?;
     
@@ -185,7 +186,7 @@ async fn send_message(
         created_at: now,
         status: "sent".to_string(),
         crypto_mode: crypto_mode.clone(),
-        manifest: Some(manifest.build()),
+        manifest: Some(manifest),
     }))
 }
 
@@ -290,5 +291,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         web::scope("/messages")
             .route("", web::post().to(send_message))
             .route("/{user_id}", web::get().to(get_messages))
+            .route("/{id}/trace", web::get().to(super::inspect::trace))
+            .route("/{id}/tamper", web::post().to(super::inspect::tamper))
     );
 }

@@ -9,6 +9,7 @@ pub mod benchmarks;
 pub mod jobs;
 pub mod files;
 pub mod openapi;
+pub mod inspect;
 
 use actix_web::web;
 

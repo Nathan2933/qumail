@@ -186,6 +186,11 @@ async fn initialize_database(pool: &SqlitePool) -> Result<()> {
         .execute(pool)
         .await; // Ignore error if column already exists
 
+    // Manifest saved at send time, for the message Inspect view
+    let _ = sqlx::query("ALTER TABLE messages ADD COLUMN manifest TEXT")
+        .execute(pool)
+        .await; // Ignore error if column already exists
+
     // Remove legacy demo accounts (cascades messages/keypairs). Idempotent.
     let _ = sqlx::query(
         "DELETE FROM users WHERE lower(username) IN ('testdelete', 'admin')",
