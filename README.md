@@ -34,7 +34,7 @@ document differs from the file or a documented operation is not routed.
 |---|---|
 | Probes | `GET /health`, `GET /ready` (also under `/api/v1/`) |
 | Auth | `POST /auth/register`, `POST /auth/login` |
-| Messages | `POST /messages`, `GET /messages/{user_id}` |
+| Messages | `POST /messages`, `GET /messages/{user_id}`, `GET /messages/{id}/trace`, `POST /messages/{id}/tamper` |
 | Jobs | `POST /jobs/benchmark`, `POST /jobs/encrypt-file`, `GET /jobs/{id}` |
 | Files | `GET /files/{key}?expires=…&signature=…` |
 | Other | `/users`, `/security/*`, `/admin/*`, `/admin-auth/*`, `/benchmarks` |
@@ -93,11 +93,12 @@ Every error has one shape:
 | `INVALID_ITERATIONS`, `INVALID_PAYLOAD_SIZE` | 400 | Benchmark settings out of range |
 | `INVALID_CALLBACK_URL`, `INVALID_FILE_URL` | 400 | Not an absolute http(s) URL |
 | `MISSING_FILE`, `INVALID_MULTIPART`, `INVALID_FILE_KEY` | 400 | Upload problems |
+| `INVALID_TAMPER_TARGET` | 400 | Tamper target is not ciphertext or a signature |
 | `INVALID_IDEMPOTENCY_KEY` | 400 | Key empty, too long or not visible ASCII |
 | `UNAUTHORIZED` | 401 | Bad credentials |
 | `INVALID_LINK_SIGNATURE`, `LINK_EXPIRED` | 403 | Download link tampered with or expired |
 | `ROUTE_NOT_FOUND` | 404 | No such route (or wrong method for it) |
-| `NOT_FOUND`, `JOB_NOT_FOUND`, `FILE_NOT_FOUND`, `BENCHMARKS_NOT_FOUND` | 404 | |
+| `NOT_FOUND`, `MESSAGE_NOT_FOUND`, `JOB_NOT_FOUND`, `FILE_NOT_FOUND`, `BENCHMARKS_NOT_FOUND` | 404 | |
 | `SENDER_NOT_FOUND`, `RECIPIENT_NOT_FOUND` | 404 | |
 | `ALREADY_EXISTS` | 409 | Unique field taken (e.g. email) |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | Same key, different request |
@@ -125,6 +126,19 @@ Message sends and job results carry a `manifest`: engine name and version,
 crypto mode, each algorithm with its library, exact version and licence,
 settings, seed, timings, a cost estimate (measured CPU time, bytes in and
 out; money cost is zero since nothing is paid for) and warnings.
+
+## Showing what happens under the hood
+
+In the chat, every message has an **Inspect** button. It opens a drawer
+(`GET /api/v1/messages/{id}/trace`) that walks the real pipeline for that
+message: ML-KEM-768 encapsulation, ECDH P-384, the combined key, AES-256-GCM
+and the hybrid signature, with sizes, byte previews and send-time timings.
+The signatures and decryption are re-checked live when the drawer opens.
+
+The **Tamper demo** in the same drawer (`POST /api/v1/messages/{id}/tamper`)
+flips one bit in a copy of the ciphertext or of one signature and runs the
+same checks on it, so you can show decryption being refused and the hybrid
+signature dropping to one layer. The stored message is never changed.
 
 ## Batch runner
 

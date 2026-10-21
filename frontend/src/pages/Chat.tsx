@@ -6,9 +6,11 @@ import {
   Bell,
   Search,
   Sparkles,
+  Microscope,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import BrandNav from '../components/BrandNav'
+import MessageInspector from '../components/MessageInspector'
 
 interface User {
   id: string
@@ -57,6 +59,7 @@ export default function Chat() {
   const [newMessage, setNewMessage] = useState('')
   const [currentUser, setCurrentUser] = useState<{ id: string; username: string; email: string } | null>(null)
   const [sending, setSending] = useState(false)
+  const [inspectingId, setInspectingId] = useState<string | null>(null)
   const navigate = useNavigate()
 
   const [sendMode, setSendMode] = useState<'Classical' | 'PQC'>('PQC')
@@ -552,6 +555,14 @@ export default function Chat() {
                                 {text}
                               </p>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => setInspectingId(msg.id)}
+                              className="inline-flex items-center gap-1 px-1 text-[11px] font-medium text-gray-500 hover:text-gray-900"
+                            >
+                              <Microscope className="h-3.5 w-3.5" aria-hidden />
+                              Inspect
+                            </button>
                           </div>
                         </div>
                       )
@@ -626,6 +637,7 @@ export default function Chat() {
           </section>
         </div>
       </div>
+      {inspectingId && <MessageInspector messageId={inspectingId} onClose={() => setInspectingId(null)} />}
     </div>
   )
 }
